@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { moveFollower } from "./follower";
 import type { OfficeScene } from "./office-scene";
 
 const QUIPS = ["Careful. That is evidence.", "I found this in your README.", "You saw nothing. The docs saw nothing.", "Good hands. Can you type?"];
@@ -48,7 +49,7 @@ export function Office({ stops }: { stops: string }) {
         if (!isActive || !canvas.current) return;
         const started = await startOffice({
           canvas: canvas.current,
-          onMove: (x, y) => follower.current?.style.setProperty("transform", `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`),
+          onMove: (x, y) => moveFollower(follower.current, x, y),
         });
         if (!isActive) return started.dispose();
         office = started;

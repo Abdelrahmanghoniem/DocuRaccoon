@@ -747,6 +747,18 @@ code,
   border-radius: 12px 12px 2px;
 }
 
+/* Too narrow for a bubble beside the head on either side, so it goes above, as on the home page. */
+@media (max-width: 58rem) {
+  .shelf .shelf-follower .bubble {
+    right: auto;
+    bottom: 14px;
+    left: 0;
+    border-radius: 12px;
+    translate: calc(var(--across, 0) * -100%);
+    pointer-events: none;
+  }
+}
+
 .snore {
   position: absolute;
   top: 0;
@@ -842,10 +854,17 @@ code,
   opacity: 1;
 }
 
+/* Above the head, shifted by how far across the screen it is, so it always fits. */
 .office .bubble {
   bottom: 14px;
-  left: -10px;
+  left: 0;
+  border-radius: 12px;
+  translate: calc(var(--across, 0) * -100%);
   pointer-events: none;
+}
+
+.office .shelf-follower[data-side="left"] .bubble {
+  right: auto;
 }
 
 .home .topbar {

@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { CompanionScene } from "./companion-scene";
+import { moveFollower } from "./follower";
 import { raccoonStore } from "./store";
 
 const STORAGE_KEY = "raccoon-hidden";
@@ -73,11 +74,7 @@ function Shelf() {
         if (!isActive || !canvas.current) return;
         const started = await startCompanion({
           canvas: canvas.current,
-          onMove: (x, y) => {
-            if (!follower.current) return;
-            follower.current.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
-            follower.current.dataset.side = x > window.innerWidth * 0.6 ? "left" : "right";
-          },
+          onMove: (x, y) => moveFollower(follower.current, x, y),
         });
         if (!isActive) return started.dispose();
         companion.current = started;
