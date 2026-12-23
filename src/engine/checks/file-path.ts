@@ -33,6 +33,10 @@ export function checkFilePath(claim: ClaimOf<"FILE_PATH">, _facts: Facts, snapsh
   if (exists) return CONSISTENT;
 
   const title = `${written} does not exist`;
+  const unread = [...snapshot.links, ...snapshot.submodules];
+  if (candidates.some((candidate) => unread.some((link) => candidate === link || candidate.startsWith(`${link}/`)))) {
+    return inconclusive(title, "This path is behind a symbolic link or a submodule, which is not followed.");
+  }
   const rules = snapshot.files.find((file) => file.path === ".gitignore");
   if (rules && candidates.some((candidate) => ignore().add(rules.content).ignores(candidate))) {
     return inconclusive(title, "Git ignores this path, so it may be created locally or at build time.");

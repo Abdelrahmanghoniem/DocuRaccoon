@@ -19,7 +19,7 @@ function createClient() {
 // Reused across hot reloads in development.
 const globalForPrisma = globalThis as unknown as { docuraccoonPrisma?: PrismaClient };
 
-/** Direct access is only for `User`. Private tables return nothing here: use withOwner(). */
+/** Direct access is only for `User` and `Job`. Private tables return nothing here: use withOwner(). */
 export function db(): PrismaClient {
   globalForPrisma.docuraccoonPrisma ??= createClient();
   return globalForPrisma.docuraccoonPrisma;

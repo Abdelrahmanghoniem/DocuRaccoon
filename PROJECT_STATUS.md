@@ -6,8 +6,8 @@ Updated 2026-12-23.
 |---|---|---|
 | 1 | Foundation, Clerk, data isolation, CI | Built. Neon works; a completed sign-in is not yet tested |
 | 2 | Rule engine and evals | Built |
-| 3 | GitHub App and jobs | Next |
-| 4 | Gemini judge and citation checks | |
+| 3 | GitHub App and jobs | Built. Tested against a fake GitHub, not the real one |
+| 4 | AI judge and citation checks | Next |
 | 5 | Case file and reports | |
 | 6 | Demo, brand, hardening, deployment | |
 
@@ -21,6 +21,10 @@ Updated 2026-12-23.
 - `ensureUser` avoids Prisma `upsert`, which failed when several first requests arrived together.
 
 - The engine prefers silence to a wrong accusation. Rules answer `VERIFIED` or `INCONCLUSIVE`, never "likely".
+- GitHub is read with the user's own token only. No installation tokens, so no private key and no way to read a
+  repository its user cannot.
+- The file list comes from the Git tree and the contents from the archive, because archives can leave files out.
+- One investigation is one job step. Runs take seconds, so splitting them was not worth the extra state.
 - Changelogs, plans, tests, examples and tool folders such as `.agents` are not treated as documentation.
 
 ## Open questions
@@ -31,6 +35,8 @@ Updated 2026-12-23.
 ## Not verified yet
 
 - Completing a Clerk sign-in and the signed-in `/cases` page. The sign-in page loads with real keys.
+- Anything against the real GitHub: connecting, token refresh, listing and downloading. It needs a registered app.
+- Vercel limits for a run. The two real repositories tried (99 and 312 files) took under 2 seconds without the download.
 - Engine accuracy beyond 3 fixture repositories and 3 real ones. The rules were tuned on these, so their perfect score
   is a regression check, not an accuracy estimate.
 
@@ -41,11 +47,12 @@ Updated 2026-12-23.
 - ESLint 9 is past its support window; stay until `eslint-config-next` is confirmed to work with ESLint 10.
 - No `script-src` CSP yet (milestone 6).
 
+- Secret masking recognises common token formats and assignments. An unusual secret on a cited line could be stored.
 - User data is not deleted when a Clerk account is deleted (before launch).
 - API routes are read from Next.js and Express-style code only. A router mounted under a prefix makes missing routes
   inconclusive.
 
 ## Next
 
-Milestone 3: read-only GitHub App, repository snapshots and background jobs. The snapshot loader must list every path,
-including files it does not read; the local loader in `evals/` leaves out build folders.
+Milestone 4: an AI judge for prose claims in public repositories, with every citation checked against the snapshot.
+Choose the provider first.

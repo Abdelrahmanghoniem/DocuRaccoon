@@ -13,10 +13,24 @@ model User {
   clerkUserId  String       @unique
   createdAt    DateTime     @default(now()) @db.Timestamptz(3)
   repositories Repository[]
+  github       GitHubConnection?
 }
 
 // Every model below is private: it carries ownerId, has an RLS policy, and points at its parent with a composite
 // (parentId, ownerId) key so a child can never belong to a different owner than its parent.
+
+/// Access to GitHub as this user. Tokens are encrypted by the app; the database never sees them in the clear.
+model GitHubConnection {
+  ownerId              String    @id
+  owner                User      @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  login                String
+  accessToken          String
+  accessTokenExpiresAt DateTime? @db.Timestamptz(3)
+  refreshToken         String?
+  /// Held while one request refreshes the token, because a GitHub refresh token works only once.
+  refreshLeaseUntil    DateTime? @db.Timestamptz(3)
+  connectedAt          DateTime  @default(now()) @db.Timestamptz(3)
+}
 
 model Repository {
   id             String          @id @default(cuid())
@@ -50,14 +64,36 @@ model Investigation {
   commitSha     String
   status        InvestigationStatus @default(QUEUED)
   engineVersion String
+  docsRead      Int?
+  filesRead     Int?
+  filesSkipped  Int?
   failureReason String?
   createdAt     DateTime            @default(now()) @db.Timestamptz(3)
   finishedAt    DateTime?           @db.Timestamptz(3)
   claims        Claim[]
+  job           Job?
 
   @@unique([id, ownerId])
   @@index([ownerId, createdAt])
   @@index([repositoryId, ownerId])
+}
+
+/// Pending work. The row is deleted when the investigation finishes or fails.
+/// Outside Row Level Security, because the daily sweep must find work before it knows the owner. Ids and state only.
+model Job {
+  id              String        @id @default(cuid())
+  ownerId         String
+  investigationId String
+  investigation   Investigation @relation(fields: [investigationId, ownerId], references: [id, ownerId], onDelete: Cascade)
+  attempts        Int           @default(0)
+  /// Identifies the worker that holds the job. Only that worker may save results.
+  leaseToken      String?
+  /// When the job may be claimed: the end of a lease, or the time of the next retry.
+  availableAt     DateTime      @db.Timestamptz(3)
+  createdAt       DateTime      @default(now()) @db.Timestamptz(3)
+
+  @@unique([investigationId, ownerId])
+  @@index([availableAt])
 }
 
 enum ClaimKind {

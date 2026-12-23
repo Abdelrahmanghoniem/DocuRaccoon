@@ -108,13 +108,15 @@ code -> facts --+                      -> AI judge -> citation check -> one atte
 - GitHub App, Contents and Metadata, read-only. (An OAuth App's `repo` scope includes write access.)
 - Reads use the user's own GitHub App token, which covers only what both the user and the app can reach. Tokens are
   encrypted (AES-256-GCM) and refresh is serialized. A redirect's `installation_id` is never trusted.
-- Each run is pinned to a commit SHA and downloaded as one size-capped archive.
+- Each run is pinned to a commit SHA. The Git tree supplies the file list and one size-capped archive the contents,
+  because archives leave out some files.
 
 ## Jobs
 
-A Postgres queue with leases (`FOR UPDATE SKIP LOCKED`). Steps are short and resumable, start with `after()`, and
-advance through a POST while the page is open. Daily cron only recovers abandoned jobs. Payloads hold ids only, and
-idempotency keys are unique per owner.
+A Postgres queue with leases (`FOR UPDATE SKIP LOCKED`). A run takes seconds and
+saves in one transaction, so resuming an interrupted run repeats it on the same commit. Runs start with `after()` and
+advance through a POST while the page is open. Daily cron only recovers abandoned jobs. Jobs hold ids only. The database
+allows one active investigation per repository, so a double click opens one case.
 
 ## UX
 

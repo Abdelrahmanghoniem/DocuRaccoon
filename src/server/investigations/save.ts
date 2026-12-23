@@ -1,0 +1,53 @@
+import "server-only";
+import { createHash, randomUUID } from "node:crypto";
+import type { Investigation } from "@/engine/investigate";
+import type { Evidence } from "@/engine/types";
+import type { Prisma } from "@/generated/prisma/client";
+import { withOwner } from "../db/owner";
+import { finishJob, type ClaimedJob } from "../jobs/queue";
+import { sanitize } from "./redact";
+
+/** Stores the results and ends the job in one transaction. Does nothing when another worker took the job over. */
+export async function saveResults(job: ClaimedJob, { results, coverage }: Investigation): Promise<void> {
+  const { ownerId, investigationId } = job;
+  const claims: Prisma.ClaimCreateManyInput[] = [];
+  const findings: Prisma.FindingCreateManyInput[] = [];
+  const evidence: Prisma.EvidenceCreateManyInput[] = [];
+
+  for (const { claim, outcome, finding } of results) {
+    const claimId = randomUUID();
+    const { kind, path, startLine, endLine } = claim;
+    claims.push({ id: claimId, ownerId, investigationId, kind, outcome, path, startLine, endLine, text: sanitize(claim.text) });
+    if (!finding) continue;
+    const findingId = randomUUID();
+    const { verdict, severity } = finding;
+    findings.push({
+      id: findingId,
+      ownerId,
+      claimId,
+      verdict,
+      severity,
+      title: sanitize(finding.title),
+      explanation: sanitize(finding.explanation),
+    });
+    evidence.push(...finding.evidence.map((item) => ({ ownerId, findingId, ...toRow(item) })));
+  }
+
+  await withOwner(ownerId, async (tx) => {
+    if (!(await finishJob(tx, job))) return;
+    await tx.claim.createMany({ data: claims });
+    await tx.finding.createMany({ data: findings });
+    await tx.evidence.createMany({ data: evidence });
+    await tx.investigation.update({
+      where: { id: investigationId, ownerId },
+      data: { status: "SUCCEEDED", finishedAt: new Date(), ...coverage },
+    });
+  });
+}
+
+function toRow(item: Evidence) {
+  if (item.kind === "ABSENCE") return { ...item, searchedFor: sanitize(item.searchedFor) };
+  const excerpt = sanitize(item.excerpt);
+  // Of the stored text, so it never becomes a fingerprint of a secret that was removed.
+  return { ...item, excerpt, contentHash: createHash("sha256").update(excerpt).digest("hex") };
+}

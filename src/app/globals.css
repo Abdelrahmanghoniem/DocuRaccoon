@@ -146,3 +146,113 @@ code,
   min-height: 100dvh;
   padding: 2rem 1rem;
 }
+
+.nav {
+  display: flex;
+  gap: 1.25rem;
+  margin-inline: auto 1.25rem;
+}
+
+.nav a {
+  padding-block: 0.75rem;
+  color: var(--ink-muted);
+  text-decoration: none;
+}
+
+.nav a:hover {
+  color: var(--ink);
+}
+
+.stack {
+  display: grid;
+  justify-items: start;
+  gap: 1rem;
+}
+
+.stack > * {
+  min-width: 0;
+}
+
+.stack > ul,
+.stack > figure,
+.stack > section,
+.stack > .toolbar {
+  width: 100%;
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.action {
+  display: grid;
+  gap: 0.5rem;
+}
+
+button.button {
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+button.button-primary {
+  background: var(--amber);
+  color: var(--amber-ink);
+}
+
+button.button:disabled {
+  cursor: progress;
+  opacity: 0.6;
+}
+
+.problem {
+  color: #ffb4a6;
+}
+
+.page > .problem {
+  margin-bottom: 1rem;
+}
+
+.tag {
+  display: inline-block;
+  padding: 0.1rem 0.5rem;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius);
+  color: var(--ink-muted);
+  font-size: 0.8rem;
+  font-weight: 500;
+}
+
+.case-row {
+  align-items: center;
+}
+
+.case-title {
+  font-size: clamp(1.4rem, 1.1rem + 1.6vw, 2.2rem);
+  overflow-wrap: anywhere;
+}
+
+.excerpt {
+  margin: 0;
+}
+
+.excerpt figcaption {
+  margin-bottom: 0.4rem;
+  color: var(--ink-muted);
+  overflow-wrap: anywhere;
+}
+
+.excerpt pre {
+  margin: 0;
+  padding: 0.75rem 1rem;
+  border-left: 3px solid var(--amber);
+  background: var(--ground);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

@@ -2,7 +2,7 @@ import { baseNameOf, excerpt } from "../files";
 import { closest } from "../similar";
 import type { Facts } from "../facts/types";
 import type { CheckResult, ClaimOf, Snapshot } from "../types";
-import { CONSISTENT, contradicted, inconclusive } from "./result";
+import { CONSISTENT, contradicted, inconclusive, UNREAD_SUBMODULE } from "./result";
 
 export function checkScript({ script, mayBeBinary }: ClaimOf<"SCRIPT">, facts: Facts, snapshot: Snapshot): CheckResult {
   const { packages, unreadablePackages } = facts;
@@ -15,6 +15,7 @@ export function checkScript({ script, mayBeBinary }: ClaimOf<"SCRIPT">, facts: F
   if (packages.length === 0 || isIncomplete) {
     return inconclusive(title, "Not every package.json could be read, so the script may exist.");
   }
+  if (snapshot.submodules.length > 0) return inconclusive(title, UNREAD_SUBMODULE);
   if (mayBeBinary && !script.includes(":")) {
     return inconclusive(title, "Yarn and Bun also run installed binaries, so this may be one.");
   }
