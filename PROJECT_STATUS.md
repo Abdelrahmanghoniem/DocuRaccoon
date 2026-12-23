@@ -8,7 +8,7 @@ Updated 2026-12-23.
 | 2 | Rule engine and evals | Built |
 | 3 | GitHub App and jobs | Built. Tested against a fake GitHub, not the real one |
 | 4 | AI judge and citation checks | Built. Tested against a fake AI service, not the real one |
-| 5 | Case file and reports | |
+| 5 | Case file and reports | Built. Full journey checked on desktop and mobile with sign-in, GitHub and AI faked |
 | 6 | Demo, brand, hardening, deployment | |
 
 ## Decisions
@@ -25,6 +25,8 @@ Updated 2026-12-23.
   repository its user cannot.
 - The file list comes from the Git tree and the contents from the archive, because archives can leave files out.
 - One investigation is one job step. Runs take seconds, so splitting them was not worth the extra state.
+- Dismissing applies to a problem (same claim and explanation, or cited code for the AI) in every case of a repository, not to one row.
+- Reports are Markdown only. Repository and AI text appears only as code, so it cannot add links, mentions or HTML.
 - The AI is Groq's `openai/gpt-oss-120b`, behind a small interface. Free Gemini may not serve users in the EEA, UK or
   Switzerland; Groq's terms allow apps with end users and forbid training on inputs (checked 2026-12-23).
 - The AI quotes code and never gives line numbers. Not finding something is never a contradiction for it.
@@ -55,4 +57,5 @@ Updated 2026-12-23.
 
 ## Next
 
-Run `npm run evals:ai` with a real key and tune the prompts if needed. Then milestone 5: the full case file and reports.
+Run `npm run evals:ai` with a real key and tune the prompts if needed. Then milestone 6:
+public demo, brand polish, hardening and deployment.

@@ -6,7 +6,8 @@ DocuRaccoon finds contradictions between a repository's documentation and its co
 each one. Deterministic rules come first; AI is an optional extra that runs only on free tiers.
 
 **Status:** in development. Sign-in, the rule engine, the GitHub connection and background investigations are built.
-So is the AI judge for prose in public repositories.
+So are the AI judge for prose in public
+repositories, and the case file with its reports. The public demo and deployment are next.
 See [PROJECT_STATUS.md](PROJECT_STATUS.md) and the [design](docs/superpowers/specs/2026-12-23-docuraccoon-design.md).
 
 ## Setup
@@ -72,6 +73,13 @@ uses part of the free daily quota and can take several minutes.
    lines it cites are stored, with likely secrets masked. Files such as `.env` and private keys are never read.
 6. Only code excerpts and sentences from public repositories are sent to the AI, with likely secrets masked. A repository
    is private or public according to what GitHub says during the same run.
+
+## Reading a case
+
+A case shows what the docs say beside what the code says, with links to the exact lines of the commit. Each finding says
+whether a rule proved it or the AI judged it. Dismiss a finding you disagree with: it stays dismissed in later cases of
+that repository until the claim or the problem changes. (The AI may cite other code for the same claim. That counts as a
+new finding.) "Download report" gives one Markdown file, ready for an issue.
 
 ## How investigations run
 

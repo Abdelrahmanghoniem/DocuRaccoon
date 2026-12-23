@@ -6,7 +6,7 @@ import { db } from "@/server/db/client";
 import { withOwner } from "@/server/db/owner";
 import { encrypt } from "@/server/encryption";
 import { runJob } from "@/server/investigations/run";
-import { getInvestigation } from "@/server/investigations/service";
+import { getInvestigation, getReport } from "@/server/investigations/case-file";
 import { claimJob } from "@/server/jobs/queue";
 import { deleteRepository } from "@/server/repositories/service";
 import { createUser } from "./fixtures";
@@ -52,7 +52,7 @@ describe("a full run", () => {
   it("finds the contradiction, pins the commit and cleans up its job", async () => {
     const id = await openCase();
     expect(await advanceCase(id)).toEqual({ status: 200, body: { status: "SUCCEEDED" } });
-    const result = await getInvestigation(user.id, id);
+    const result = await getReport(user.id, id);
     expect(result).toMatchObject({ commitSha: SHA, docsRead: 1, filesRead: 2, filesSkipped: 1 });
     // docs/hidden.md is missing from the archive but exists in the commit, so only the script is wrong.
     expect(result.contradictions).toMatchObject([
@@ -70,7 +70,7 @@ describe("a full run", () => {
     github.files["package.json"] = `{ "scripts": { "build": "TOKEN=${secret} tsc" } }`;
     const id = await openCase();
     await advanceCase(id);
-    const stored = JSON.stringify(await getInvestigation(user.id, id));
+    const stored = JSON.stringify(await getReport(user.id, id));
     expect(stored).toContain("[redacted]");
     expect(stored).not.toContain(secret);
   });

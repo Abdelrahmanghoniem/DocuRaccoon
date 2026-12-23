@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { withOwner } from "@/server/db/owner";
 import { DELETE, GET } from "@/app/api/repositories/[id]/route";
-import { listInvestigations } from "@/server/investigations/service";
+import { listInvestigations } from "@/server/investigations/case-file";
 import { createUser, createUserWithCase } from "./fixtures";
 
 const session = vi.hoisted(() => ({ userId: null as string | null }));

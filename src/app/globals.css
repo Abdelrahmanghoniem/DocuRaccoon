@@ -24,7 +24,8 @@ body {
 }
 
 h1,
-h2 {
+h2,
+h3 {
   line-height: 1.12;
   text-wrap: balance;
 }
@@ -38,6 +39,12 @@ h1 {
 h2 {
   margin: 0 0 0.5rem;
   font-size: 1.25rem;
+}
+
+h3 {
+  margin: 0;
+  font-size: 1.1rem;
+  overflow-wrap: anywhere;
 }
 
 p {
@@ -68,6 +75,14 @@ code,
 
 .page h1 + p {
   margin-bottom: 2rem;
+}
+
+.page .toolbar h1 {
+  margin-bottom: 0.5rem;
+}
+
+.page .toolbar h1 + p {
+  margin-bottom: 0;
 }
 
 .topbar {
@@ -174,6 +189,9 @@ code,
 }
 
 .stack > ul,
+.stack > nav,
+.stack > .stack,
+.stack > .versus,
 .stack > figure,
 .stack > section,
 .stack > .toolbar {
@@ -255,4 +273,83 @@ button.button:disabled {
   background: var(--ground);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+}
+
+.wrap {
+  overflow-wrap: anywhere;
+}
+
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1.5rem;
+  border-bottom: 1px solid var(--rule);
+}
+
+.tabs a {
+  padding-block: 0.75rem;
+  border-bottom: 2px solid transparent;
+  color: var(--ink-muted);
+  text-decoration: none;
+}
+
+.tabs a:hover {
+  color: var(--ink);
+}
+
+.tabs a[aria-current] {
+  border-color: var(--amber);
+  color: var(--ink);
+}
+
+/* The signature of a case file: the claim on one side, the evidence on the other. */
+.versus {
+  display: grid;
+  gap: 1rem 1.5rem;
+}
+
+.versus > * {
+  min-width: 0;
+}
+
+@media (min-width: 48rem) {
+  .versus {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.print-only {
+  display: none;
+}
+
+@media print {
+  :root {
+    color-scheme: light;
+    --ground: #fff;
+    --surface: #fff;
+    --rule: #999;
+    --ink: #000;
+    --ink-muted: #444;
+  }
+
+  .topbar,
+  .tabs,
+  .actions,
+  .action {
+    display: none;
+  }
+
+  .print-only {
+    display: block;
+  }
+
+  .case-list > li {
+    break-inside: avoid;
+  }
 }

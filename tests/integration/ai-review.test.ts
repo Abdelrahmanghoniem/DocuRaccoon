@@ -3,7 +3,8 @@ import { db } from "@/server/db/client";
 import { withOwner } from "@/server/db/owner";
 import { encrypt } from "@/server/encryption";
 import { reserve, settle } from "@/server/ai/usage";
-import { getInvestigation, openInvestigation } from "@/server/investigations/service";
+import { getReport } from "@/server/investigations/case-file";
+import { openInvestigation } from "@/server/investigations/service";
 import { advanceInvestigation } from "@/server/jobs/advance";
 import { createUser } from "./fixtures";
 import { GitHubStub, type AiQuestion } from "./github-stub";
@@ -35,7 +36,7 @@ afterEach(() => {
 async function run(aiDeadline = Date.now() + 60_000) {
   const { id } = await openInvestigation(userId, String(github.id));
   await advanceInvestigation(userId, id, aiDeadline);
-  return getInvestigation(userId, id);
+  return getReport(userId, id);
 }
 
 const TTL = "const SESSION_TTL_MS = 2 * 60 * 60 * 1000;";
@@ -64,7 +65,7 @@ describe("a public repository", () => {
     github.useAi(judge);
     const result = await run();
     expect(result).toMatchObject({ status: "SUCCEEDED", aiModel: "openai/gpt-oss-120b", statementsFound: 2 });
-    expect(result.aiCounts).toEqual({ contradicted: 1, consistent: 1, inconclusive: 0, notReviewed: 0 });
+    expect(result.aiCounts).toEqual({ contradicted: 1, consistent: 1, inconclusive: 0, "not-reviewed": 0, dismissed: 0 });
     expect(result.contradictions).toMatchObject([
       {
         claim: { kind: "BEHAVIOR", path: "README.md", startLine: 3 },
@@ -93,9 +94,9 @@ describe("a public repository", () => {
     github.useAi((question) => (question.isDefence ? new Response(null, { status: 503 }) : judge(question)));
     const result = await run();
     expect(result.status).toBe("PARTIAL");
-    expect(result.aiCounts).toMatchObject({ contradicted: 0, consistent: 1, notReviewed: 1 });
+    expect(result.aiCounts).toMatchObject({ contradicted: 0, consistent: 1, "not-reviewed": 1 });
     github.useAi(judge);
-    expect((await run()).aiCounts).toMatchObject({ contradicted: 1, consistent: 1, notReviewed: 0 });
+    expect((await run()).aiCounts).toMatchObject({ contradicted: 1, consistent: 1, "not-reviewed": 0 });
   });
 
   it("asks nothing again for unchanged content, even if it moved", async () => {
@@ -140,7 +141,7 @@ describe("requests", () => {
     github.useAi((question) => (calls++ === 0 ? new Response(null, { status: 413 }) : judge(question)));
     const { status, aiCounts } = await run();
     expect(status).toBe("PARTIAL");
-    expect(aiCounts.notReviewed).toBe(4);
+    expect(aiCounts["not-reviewed"]).toBe(4);
     expect(aiCounts.contradicted + aiCounts.consistent).toBe(2);
   });
 
@@ -187,7 +188,7 @@ describe("without an answer", () => {
     github.files["package.json"] = '{ "scripts": { "build": "tsc" } }';
     const result = await run(deadline);
     expect(result).toMatchObject({ status: "PARTIAL", aiModel: null, counts: { contradicted: 1 } });
-    expect(result.aiCounts).toEqual({ contradicted: 0, inconclusive: 0, consistent: 0, notReviewed: 2 });
+    expect(result.aiCounts).toEqual({ contradicted: 0, inconclusive: 0, consistent: 0, "not-reviewed": 2, dismissed: 0 });
   };
 
   it("keeps the results of the rules when there is no key", () => expectPartial());
