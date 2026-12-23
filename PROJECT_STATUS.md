@@ -9,7 +9,7 @@ Updated 2026-12-23.
 | 3 | GitHub App and jobs | Built. Tested against a fake GitHub, not the real one |
 | 4 | AI judge and citation checks | Built. Tested against a fake AI service, not the real one |
 | 5 | Case file and reports | Built. Full journey checked on desktop and mobile with sign-in, GitHub and AI faked |
-| 6 | Demo, brand, hardening, deployment | |
+| 6 | Demo, redesign, hardening, deployment | Built and checked on a production build. Not deployed: that needs the owner's accounts |
 
 ## Decisions
 
@@ -33,7 +33,15 @@ Updated 2026-12-23.
 - One case considers 24 statements and reviews at most 12 new ones, because the free plan allows 8,000 tokens a minute.
 - Changelogs, plans, tests, examples and tool folders such as `.agents` are not treated as documentation.
 
+- The demo is the engine's committed output, not a live run, so it needs no database and cannot be abused.
+- The 3D raccoon only shows states the server reported. Its moods are tested like any other claim we make.
+- Pages are rendered per request, because the security policy needs a new nonce each time.
+- Account deletion comes through Clerk's signed webhook. A session token can outlive its account by about a minute, so a
+  page left open could create an empty user row again. It would hold only Clerk's id.
+
 ## Not verified yet
+
+- A real delivery from Clerk's webhook. Tests sign deliveries themselves, with the same algorithm.
 
 - **The quality of the AI's judgments.** No real request has been made. `npm run evals:ai` measures it and needs a key.
 - Completing a Clerk sign-in and the signed-in `/cases` page. The sign-in page loads with real keys.
@@ -47,15 +55,15 @@ Updated 2026-12-23.
 - `npm audit` reports 4 high findings (`effect`, `mysql2`), all pulled in by the Prisma CLI. It is a build tool that
   never handles requests. Recheck on each Prisma upgrade.
 - ESLint 9 is past its support window; stay until `eslint-config-next` is confirmed to work with ESLint 10.
-- No `script-src` CSP yet (milestone 6).
 
 - Secret masking recognises common token formats and assignments. An unusual secret on a cited line could be stored.
 - The free AI quota is shared by the whole site: about 90 requests a day, 20 per user.
-- User data is not deleted when a Clerk account is deleted (before launch).
 - API routes are read from Next.js and Express-style code only. A router mounted under a prefix makes missing routes
   inconclusive.
 
 ## Next
 
-Run `npm run evals:ai` with a real key and tune the prompts if needed. Then milestone 6:
-public demo, brand polish, hardening and deployment.
+1. Check that `.env.local` points to a Neon development branch, then run `npm run db:migrate`.
+2. Register the GitHub App, sign in, and try one real repository.
+3. Run `npm run evals:ai` with a real Groq key and tune the prompts if needed.
+4. Deploy with the steps in the README.

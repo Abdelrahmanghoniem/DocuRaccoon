@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { ClerkProvider } from "@clerk/nextjs";
+import { headers } from "next/headers";
 import { Caprasimo, IBM_Plex_Mono, IBM_Plex_Sans } from "next/font/google";
 import "./globals.css";
 
@@ -29,9 +30,11 @@ const clerkAppearance = {
   },
 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  // The nonce that src/proxy.ts put in this response's security policy. It is new every time, so no page is static.
+  const nonce = (await headers()).get("x-nonce") ?? undefined;
   return (
-    <ClerkProvider appearance={clerkAppearance}>
+    <ClerkProvider appearance={clerkAppearance} nonce={nonce}>
       <html lang="en" className={`${sans.variable} ${mono.variable} ${display.variable}`}>
         <body>
           <a className="skip-link" href="#main">
