@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { ActionButton } from "@/components/ActionButton";
 import { requirePageUser } from "@/server/auth/session";
 import { AppError } from "@/server/errors";
@@ -24,8 +25,26 @@ export default async function RepositoriesPage({ searchParams }: { searchParams:
           GitHub was not connected. Nothing was saved. Try again.
         </p>
       )}
-      {isGitHubConfigured() ? <Connection ownerId={user.id} /> : <NotConfigured />}
+      {isGitHubConfigured() ? (
+        <Suspense fallback={<Waiting />}>
+          <Connection ownerId={user.id} />
+        </Suspense>
+      ) : (
+        <NotConfigured />
+      )}
     </>
+  );
+}
+
+/** GitHub can take a moment to list repositories. */
+function Waiting() {
+  return (
+    <div className="stack stack-wide" role="status">
+      <p className="muted">Asking GitHub for your repositories</p>
+      <div className="placeholder placeholder-row" />
+      <div className="placeholder placeholder-row" />
+      <div className="placeholder placeholder-row" />
+    </div>
   );
 }
 

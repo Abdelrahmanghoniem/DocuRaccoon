@@ -983,6 +983,10 @@ code,
   animation: breathe 1.6s ease-in-out infinite;
 }
 
+.placeholder-row {
+  height: 4.4rem;
+}
+
 @keyframes breathe {
   50% {
     opacity: 0.5;
