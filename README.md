@@ -25,6 +25,11 @@ npm run dev
 `npm run lint`, `npm run typecheck`, `npm test`. Tests need no account or keys: they start a temporary local Postgres,
 so data isolation is tested against the real database engine.
 
+### Try the rule engine
+
+`npm run investigate -- <folder>` compares the docs and code in a local folder. Add `--all` to see inconclusive claims.
+`npm run test:evals` scores the engine on the fixture repositories in `evals/cases`.
+
 ## How private data stays private
 
 1. `requireUser()` reads the owner from the verified Clerk session, never from the request.

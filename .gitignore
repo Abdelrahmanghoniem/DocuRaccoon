@@ -10,3 +10,6 @@ next-env.d.ts
 .vercel/
 src/generated/
 .DS_Store
+
+# Eval fixtures are data: keep them out of the root ignore rules.
+!evals/cases/**
