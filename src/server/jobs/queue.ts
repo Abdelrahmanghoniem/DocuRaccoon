@@ -5,7 +5,7 @@ import type { Tx } from "../db/owner";
 
 export const MAX_ATTEMPTS = 3;
 /** Longer than any route's maxDuration, so a lease never ends while its worker can still be running. */
-const LEASE_SECONDS = 180;
+const LEASE_SECONDS = 330;
 const RETRY_SECONDS = 15;
 
 export interface ClaimedJob {

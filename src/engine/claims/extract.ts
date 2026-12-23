@@ -6,7 +6,7 @@ import { parseDocument, type Document, type Fragment } from "./markdown";
 type Located = { target: ClaimTarget; line: number };
 
 // The docs themselves say the statement is not about the present.
-const NOT_CURRENT =
+export const NOT_CURRENT =
   /\b(removed|deprecated|no longer|renamed|instead of|previously|formerly|legacy|unused|planned|coming soon|todo|not yet|future|upgrad\w*|migrat\w+ from|used to)\b/i;
 // The reader is asked to make the file, or it is only an illustration.
 const HYPOTHETICAL = /\b(creat\w*|generat\w*|add an?|new file|outputs?|writes?|written|for example|e\.g\.|such as|your|like)\b/i;

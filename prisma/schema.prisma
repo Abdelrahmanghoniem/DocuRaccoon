@@ -9,11 +9,23 @@ datasource db {
 
 /// Identity only. Outside Row Level Security because it is read before the owner is known.
 model User {
-  id           String       @id @default(cuid())
-  clerkUserId  String       @unique
-  createdAt    DateTime     @default(now()) @db.Timestamptz(3)
+  id           String            @id @default(cuid())
+  clerkUserId  String            @unique
+  createdAt    DateTime          @default(now()) @db.Timestamptz(3)
   repositories Repository[]
   github       GitHubConnection?
+  aiVerdicts   AiVerdictCache[]
+}
+
+/// How much of the free AI quota was used on a day (UTC), for the whole app ("app") and per user (their id).
+/// Outside Row Level Security, because the app's total is shared. Counts only.
+model AiDailyUsage {
+  day      DateTime @db.Date
+  scope    String
+  requests Int
+  tokens   Int
+
+  @@id([day, scope])
 }
 
 // Every model below is private: it carries ownerId, has an RLS policy, and points at its parent with a composite
@@ -30,6 +42,18 @@ model GitHubConnection {
   /// Held while one request refreshes the token, because a GitHub refresh token works only once.
   refreshLeaseUntil    DateTime? @db.Timestamptz(3)
   connectedAt          DateTime  @default(now()) @db.Timestamptz(3)
+}
+
+/// Answers of the AI, so unchanged docs and code cost nothing the next time. Public repositories only.
+model AiVerdictCache {
+  ownerId   String
+  owner     User     @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  /// Hash of the statement, the code shown with it, the prompt version and the model.
+  key       String
+  judgment  Json
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+
+  @@id([ownerId, key])
 }
 
 model Repository {
@@ -57,21 +81,25 @@ enum InvestigationStatus {
 }
 
 model Investigation {
-  id            String              @id @default(cuid())
-  ownerId       String
-  repositoryId  String
-  repository    Repository          @relation(fields: [repositoryId, ownerId], references: [id, ownerId], onDelete: Cascade)
-  commitSha     String
-  status        InvestigationStatus @default(QUEUED)
-  engineVersion String
-  docsRead      Int?
-  filesRead     Int?
-  filesSkipped  Int?
-  failureReason String?
-  createdAt     DateTime            @default(now()) @db.Timestamptz(3)
-  finishedAt    DateTime?           @db.Timestamptz(3)
-  claims        Claim[]
-  job           Job?
+  id              String              @id @default(cuid())
+  ownerId         String
+  repositoryId    String
+  repository      Repository          @relation(fields: [repositoryId, ownerId], references: [id, ownerId], onDelete: Cascade)
+  commitSha       String
+  status          InvestigationStatus @default(QUEUED)
+  engineVersion   String
+  docsRead        Int?
+  filesRead       Int?
+  filesSkipped    Int?
+  /// Set when the AI had a part in the result.
+  aiModel         String?
+  /// Statements in prose that have related code. The AI reviews a shortlist of them.
+  statementsFound Int?
+  failureReason   String?
+  createdAt       DateTime            @default(now()) @db.Timestamptz(3)
+  finishedAt      DateTime?           @db.Timestamptz(3)
+  claims          Claim[]
+  job             Job?
 
   @@unique([id, ownerId])
   @@index([ownerId, createdAt])

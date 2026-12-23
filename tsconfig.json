@@ -38,6 +38,7 @@
   ],
   "exclude": [
     "node_modules",
-    "evals/cases"
+    "evals/cases",
+    "evals/behavior"
   ]
 }

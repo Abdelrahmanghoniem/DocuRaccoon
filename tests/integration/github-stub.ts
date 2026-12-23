@@ -3,6 +3,12 @@ import { randomInt } from "node:crypto";
 import { pack } from "tar-stream";
 import { vi } from "vitest";
 
+export interface AiQuestion {
+  isDefence: boolean;
+  statements: { id: string; statement: string; excerpts: string[] }[];
+  excerpts: { id: string; file: string; code: string }[];
+}
+
 export const SHA = "a".repeat(40);
 
 /** A stand-in for GitHub's API. Tests change its fields to describe what GitHub would answer. */
@@ -21,6 +27,8 @@ export class GitHubStub {
   validTokens = new Set(["access-1"]);
   tokenAnswer: () => object = () => ({ access_token: "access-1", expires_in: 28_800, refresh_token: "refresh-1" });
   requests: { url: string; body?: string }[] = [];
+  /** Answers requests to the AI. Without it, there is no key and the app works without AI. */
+  ai?: (question: AiQuestion) => Response | object;
 
   install() {
     vi.stubGlobal("fetch", (url: string, init?: RequestInit) => this.answer(url, init));
@@ -28,6 +36,7 @@ export class GitHubStub {
     vi.stubEnv("GITHUB_APP_SLUG", "docuraccoon-test");
     vi.stubEnv("GITHUB_APP_CLIENT_ID", "client");
     vi.stubEnv("GITHUB_APP_CLIENT_SECRET", "client-secret");
+    vi.stubEnv("GROQ_API_KEY", "");
     vi.stubEnv("TOKEN_ENCRYPTION_KEY", Buffer.alloc(32, 7).toString("base64"));
     return this;
   }
@@ -37,6 +46,7 @@ export class GitHubStub {
     const override = Object.entries(this.overrides).find(([fragment]) => url.includes(fragment));
     if (override) return override[1]();
     if (url.endsWith("/login/oauth/access_token")) return Response.json(this.tokenAnswer());
+    if (url.startsWith("https://api.groq.com/")) return this.askAi(init.body!.toString());
     if (url.includes("/applications/")) return new Response(null, { status: 204 });
 
     const token = new Headers(init.headers).get("authorization")?.replace("Bearer ", "") ?? "";
@@ -51,6 +61,22 @@ export class GitHubStub {
     if (pathname === `/repos/${this.fullName}/git/trees/${SHA}`) return Response.json({ truncated: false, tree: this.tree() });
     if (pathname === `/repos/${this.fullName}/tarball/${SHA}`) return new Response(await tarball(this.files));
     return Response.json({}, { status: 404 });
+  }
+
+  useAi(answer: NonNullable<GitHubStub["ai"]>) {
+    vi.stubEnv("GROQ_API_KEY", "test-key");
+    this.ai = answer;
+  }
+
+  get aiRequests() {
+    return this.requests.filter(({ url }) => url.startsWith("https://api.groq.com/"));
+  }
+
+  private askAi(body: string): Response {
+    const { messages } = JSON.parse(body);
+    const result = this.ai!({ isDefence: messages[0].content.includes("defend the documentation"), ...JSON.parse(messages[1].content) });
+    if (result instanceof Response) return result;
+    return Response.json({ choices: [{ message: { content: JSON.stringify(result) } }], usage: { total_tokens: 1_000 } });
   }
 
   private tree() {

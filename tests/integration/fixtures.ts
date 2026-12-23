@@ -20,6 +20,7 @@ export async function createUserWithCase() {
   const ownerId = user.id;
   const rows = await withOwner(ownerId, async (tx) => {
     await tx.gitHubConnection.create({ data: { ownerId, login: "octo", accessToken: "encrypted" } });
+    await tx.aiVerdictCache.create({ data: { ownerId, key: "key", judgment: {} } });
     const repository = await tx.repository.create({ data: repositoryData(ownerId) });
     const investigation = await tx.investigation.create({
       data: { ownerId, repositoryId: repository.id, commitSha: "3f9c2e1", engineVersion: "test" },

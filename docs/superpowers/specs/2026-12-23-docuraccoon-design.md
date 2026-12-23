@@ -25,8 +25,8 @@ The rule engine is the product; AI is an optional extra that can run out without
 
 | Situation | Behaviour |
 |---|---|
-| Public repository | Rules, then AI for prose claims on the Gemini free tier |
-| Private repository | Rules only. Its content is never sent to an AI provider, because Gemini's free tier may use submitted content to improve Google's products. Enforced on the server, using visibility re-read from GitHub at the start of each run |
+| Public repository | Rules, then AI for prose claims on Groq's free tier |
+| Private repository | Rules only. Its content is never sent to an AI provider. Enforced on the server, using visibility re-read from GitHub at the start of each run |
 | Quota used up, provider down, or no key | The run completes as `PARTIAL`; unjudged claims are listed as "not reviewed", never as consistent |
 
 Making the quota last:
@@ -37,12 +37,12 @@ Making the quota last:
 - A per-user daily limit and an app-wide daily limit are checked before each call.
 - The public demo uses stored results and makes no AI calls. CI uses recorded responses.
 
-**Open: which provider goes live.** Google's terms allow only Paid Services when an app is offered to users in the EEA,
-UK or Switzerland (checked 2026-12-23), so a public deployment cannot use free Gemini for everyone. Recommendation: use
-Groq's free tier in production and keep Gemini for local evals. Decide before milestone 4, after checking Groq's terms.
+**Provider: Groq, `openai/gpt-oss-120b`** (decided in milestone 4, terms checked 2026-12-23). Google's terms allow only
+Paid Services when an app is offered to users in the EEA, UK or Switzerland, so free Gemini cannot serve a public site.
+Groq's terms allow apps with end users, forbid training on inputs, and it does not retain inference data by default. A
+second provider only has to implement `AiProvider`.
 
-Groq was planned as the second provider. It does not retain inference data by default and offers zero data retention, so it
-could later allow AI on private repositories. That needs its terms re-checked and is not part of v1.
+Groq could later allow AI on private repositories. That is a privacy decision of its own and is not part of v1.
 
 ## Approaches considered
 
@@ -79,7 +79,7 @@ evals/              labelled fixture repositories and scorer
 - No transaction stays open during a GitHub or AI call.
 
 Tables: `User`, `Repository`, `Investigation`, `Claim`, `Finding`, `Evidence` (milestone 1); `GitHubConnection`, `Job`
-(milestone 3); `AiCall`, `AiDailyUsage`, `AiVerdictCache` (milestone 4). A report is a view of an investigation. Only
+(milestone 3); `AiDailyUsage` (counts only, outside RLS), `AiVerdictCache` (milestone 4). A report is a view of an investigation. Only
 evidence excerpts are stored, never full source.
 
 ## Engine
@@ -139,6 +139,6 @@ severity or evidence. Related to DeadSprint in voice, distinct in look.
 1. Foundation, Clerk, ownership and RLS, CI. *Done when user B cannot read or change user A's data.*
 2. Rule engine and evals. *Planted contradictions found, clean fixtures stay clean.*
 3. GitHub App and jobs. *A real repository completes and an interrupted run resumes.*
-4. Gemini judge. *Fake citations rejected, injection tests pass, exhausted quota gives a PARTIAL run.*
+4. AI judge. *Fake citations rejected, injection tests pass, exhausted quota gives a PARTIAL run.*
 5. Case file and reports. *Full journey passes end to end, mobile included.*
 6. Demo, brand polish, hardening, deployment. *Production checks pass.*

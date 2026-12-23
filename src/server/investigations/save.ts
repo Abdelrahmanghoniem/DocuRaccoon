@@ -5,16 +5,24 @@ import type { Evidence } from "@/engine/types";
 import type { Prisma } from "@/generated/prisma/client";
 import { withOwner } from "../db/owner";
 import { finishJob, type ClaimedJob } from "../jobs/queue";
+import type { Reviewed } from "../ai/review";
 import { sanitize } from "./redact";
 
+export interface AiReview {
+  /** All statements with related code, including those left off the shortlist. Null when looking for them failed. */
+  found: number | null;
+  statements: Reviewed[];
+  model?: string;
+}
+
 /** Stores the results and ends the job in one transaction. Does nothing when another worker took the job over. */
-export async function saveResults(job: ClaimedJob, { results, coverage }: Investigation): Promise<void> {
+export async function saveResults(job: ClaimedJob, { results, coverage }: Investigation, review?: AiReview): Promise<void> {
   const { ownerId, investigationId } = job;
   const claims: Prisma.ClaimCreateManyInput[] = [];
   const findings: Prisma.FindingCreateManyInput[] = [];
   const evidence: Prisma.EvidenceCreateManyInput[] = [];
 
-  for (const { claim, outcome, finding } of results) {
+  for (const { claim, outcome, finding } of [...results, ...(review?.statements ?? [])]) {
     const claimId = randomUUID();
     const { kind, path, startLine, endLine } = claim;
     claims.push({ id: claimId, ownerId, investigationId, kind, outcome, path, startLine, endLine, text: sanitize(claim.text) });
@@ -33,6 +41,8 @@ export async function saveResults(job: ClaimedJob, { results, coverage }: Invest
     evidence.push(...finding.evidence.map((item) => ({ ownerId, findingId, ...toRow(item) })));
   }
 
+  const isPartial = review?.found === null || review?.statements.some(({ outcome }) => outcome === "NOT_REVIEWED");
+  const hasAnswers = review?.statements.some(({ outcome }) => outcome !== "NOT_REVIEWED");
   await withOwner(ownerId, async (tx) => {
     if (!(await finishJob(tx, job))) return;
     await tx.claim.createMany({ data: claims });
@@ -40,7 +50,13 @@ export async function saveResults(job: ClaimedJob, { results, coverage }: Invest
     await tx.evidence.createMany({ data: evidence });
     await tx.investigation.update({
       where: { id: investigationId, ownerId },
-      data: { status: "SUCCEEDED", finishedAt: new Date(), ...coverage },
+      data: {
+        status: isPartial ? "PARTIAL" : "SUCCEEDED",
+        finishedAt: new Date(),
+        statementsFound: review?.found,
+        aiModel: hasAnswers ? review?.model : null,
+        ...coverage,
+      },
     });
   });
 }

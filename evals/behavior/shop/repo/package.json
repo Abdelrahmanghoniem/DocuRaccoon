@@ -1,0 +1,1 @@
+{ "name": "shop", "scripts": { "dev": "next dev" }, "dependencies": { "next": "16.0.0" } }

@@ -3,7 +3,7 @@ import { respond } from "@/server/api/respond";
 import { errors } from "@/server/errors";
 import { sweepJobs } from "@/server/jobs/advance";
 
-export const maxDuration = 120;
+export const maxDuration = 300;
 
 const digest = (value: string) => createHash("sha256").update(value).digest();
 

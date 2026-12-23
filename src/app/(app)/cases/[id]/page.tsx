@@ -51,24 +51,26 @@ export default async function CasePage({ params }: { params: Promise<{ id: strin
 }
 
 function Results({ investigation }: { investigation: Case }) {
-  const { counts, contradictions, docsRead, filesRead, filesSkipped, repository, commitSha } = investigation;
+  const { counts, aiCounts, contradictions, docsRead, filesRead, filesSkipped, repository, commitSha } = investigation;
   const source = { fullName: repository.fullName, commitSha };
   const total = counts.contradicted + counts.inconclusive + counts.consistent;
+  const reviewed = aiCounts.contradicted + aiCounts.inconclusive + aiCounts.consistent;
   return (
     <div className="stack">
       <p>
-        Checked {count(total, "claim")} in {count(docsRead ?? 0, "document")} against {count(filesRead ?? 0, "file")}:{" "}
+        Rules checked {count(total, "claim")} in {count(docsRead ?? 0, "document")} against {count(filesRead ?? 0, "file")}:{" "}
         {counts.contradicted} contradicted,{" "}
         {counts.inconclusive} inconclusive, {counts.consistent} consistent.
         {filesSkipped ? ` ${count(filesSkipped, "file")} could not be read.` : ""}
       </p>
+      <AiSummary investigation={investigation} reviewed={reviewed} />
       {contradictions.length === 0 ? (
         <section className="panel">
           <h2>No contradictions found</h2>
           <p className="muted">
-            {total === 0
-              ? "The docs make no claims that our rules can check."
-              : "Every claim our rules could settle matches the code. Prose about behaviour is not checked yet."}
+            {total + reviewed === 0
+              ? "Nothing in the docs could be checked against the code."
+              : "Nothing that was checked disagrees with the code. That does not prove the rest of the docs right."}
           </p>
         </section>
       ) : (
@@ -76,7 +78,8 @@ function Results({ investigation }: { investigation: Case }) {
           {contradictions.map(({ claim, finding }) => (
             <li key={claim.id} className="panel stack">
               <h2>
-                {finding.title} <span className="tag">{SEVERITY_LABEL[finding.severity]}</span>
+                {finding.title} <span className="tag">{SEVERITY_LABEL[finding.severity]}</span>{" "}
+                <span className="tag">{finding.verdict === "VERIFIED" ? "Verified by rule" : "Likely, AI judgment"}</span>
               </h2>
               <p>{finding.explanation}</p>
               <Excerpt label="The docs say" source={source} path={claim.path} line={claim.startLine} text={claim.text} />
@@ -92,6 +95,35 @@ function Results({ investigation }: { investigation: Case }) {
             </li>
           ))}
         </ul>
+      )}
+    </div>
+  );
+}
+
+function AiSummary({ investigation, reviewed }: { investigation: Case; reviewed: number }) {
+  const { aiCounts, aiModel, statementsFound, repository } = investigation;
+  if (statementsFound === null) {
+    if (investigation.status === "PARTIAL") return <p className="panel">Prose could not be reviewed this time. Only rules were used.</p>;
+    return repository.isPrivate ? (
+      <p className="muted">This repository is private, so nothing was sent to an AI service and prose was not checked.</p>
+    ) : null;
+  }
+  if (statementsFound === 0) return null;
+  const shortlisted = reviewed + aiCounts.notReviewed;
+  return (
+    <div className="stack">
+      <p>
+        AI reviewed {reviewed} of {count(statementsFound, "statement")} in prose: {aiCounts.contradicted} likely contradicted,{" "}
+        {aiCounts.inconclusive} inconclusive, {aiCounts.consistent} apparently consistent.
+        {aiModel ? ` Model: ${aiModel}.` : ""}
+        {statementsFound > shortlisted ? ` Only the ${shortlisted} most checkable are considered per case.` : ""}
+      </p>
+      {aiCounts.notReviewed > 0 && (
+        <p className="panel">
+          {count(aiCounts.notReviewed, "statement")} on the shortlist {aiCounts.notReviewed === 1 ? "was" : "were"} not reviewed.
+          The free AI plan covers only a few at a time, and sometimes the service does not answer. Investigate the repository
+          again later to continue where this case stopped.
+        </p>
       )}
     </div>
   );

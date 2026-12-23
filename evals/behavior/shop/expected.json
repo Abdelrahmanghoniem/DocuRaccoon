@@ -1,0 +1,10 @@
+[
+  { "text": "Orders can be cancelled until", "code": "src/orders/cancel.ts", "contradicted": false },
+  { "text": "Cancelling an order refunds the full amount", "code": "src/orders/cancel.ts", "contradicted": true },
+  { "text": "Shipping is free for orders above", "code": "src/orders/shipping.ts", "contradicted": false },
+  { "text": "Webhook signatures are verified before", "code": "src/webhooks/payment.ts", "contradicted": false },
+  { "text": "Each webhook event is processed only once", "code": "src/webhooks/payment.ts", "contradicted": false },
+  { "text": "Search is case-insensitive", "code": "src/app/api/search/route.ts", "contradicted": false },
+  { "text": "Results are cached for one hour", "code": "src/app/api/search/route.ts", "contradicted": true },
+  { "text": "Support Support staff can only read orders", "code": "src/orders/permissions.ts", "contradicted": true }
+]

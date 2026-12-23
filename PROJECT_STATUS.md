@@ -7,7 +7,7 @@ Updated 2026-12-23.
 | 1 | Foundation, Clerk, data isolation, CI | Built. Neon works; a completed sign-in is not yet tested |
 | 2 | Rule engine and evals | Built |
 | 3 | GitHub App and jobs | Built. Tested against a fake GitHub, not the real one |
-| 4 | AI judge and citation checks | Next |
+| 4 | AI judge and citation checks | Built. Tested against a fake AI service, not the real one |
 | 5 | Case file and reports | |
 | 6 | Demo, brand, hardening, deployment | |
 
@@ -25,15 +25,15 @@ Updated 2026-12-23.
   repository its user cannot.
 - The file list comes from the Git tree and the contents from the archive, because archives can leave files out.
 - One investigation is one job step. Runs take seconds, so splitting them was not worth the extra state.
+- The AI is Groq's `openai/gpt-oss-120b`, behind a small interface. Free Gemini may not serve users in the EEA, UK or
+  Switzerland; Groq's terms allow apps with end users and forbid training on inputs (checked 2026-12-23).
+- The AI quotes code and never gives line numbers. Not finding something is never a contradiction for it.
+- One case considers 24 statements and reviews at most 12 new ones, because the free plan allows 8,000 tokens a minute.
 - Changelogs, plans, tests, examples and tool folders such as `.agents` are not treated as documentation.
-
-## Open questions
-
-- **AI provider for the public site** (before milestone 4). Free Gemini may not serve users in the EEA, UK or
-  Switzerland. Groq's free tier is the leading candidate: about 100 requests and 200K tokens a day per model.
 
 ## Not verified yet
 
+- **The quality of the AI's judgments.** No real request has been made. `npm run evals:ai` measures it and needs a key.
 - Completing a Clerk sign-in and the signed-in `/cases` page. The sign-in page loads with real keys.
 - Anything against the real GitHub: connecting, token refresh, listing and downloading. It needs a registered app.
 - Vercel limits for a run. The two real repositories tried (99 and 312 files) took under 2 seconds without the download.
@@ -48,11 +48,11 @@ Updated 2026-12-23.
 - No `script-src` CSP yet (milestone 6).
 
 - Secret masking recognises common token formats and assignments. An unusual secret on a cited line could be stored.
+- The free AI quota is shared by the whole site: about 90 requests a day, 20 per user.
 - User data is not deleted when a Clerk account is deleted (before launch).
 - API routes are read from Next.js and Express-style code only. A router mounted under a prefix makes missing routes
   inconclusive.
 
 ## Next
 
-Milestone 4: an AI judge for prose claims in public repositories, with every citation checked against the snapshot.
-Choose the provider first.
+Run `npm run evals:ai` with a real key and tune the prompts if needed. Then milestone 5: the full case file and reports.

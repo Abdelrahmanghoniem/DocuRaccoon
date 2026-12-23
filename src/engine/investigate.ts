@@ -5,7 +5,7 @@ import { isDocumentation, unlessTooDeep } from "./files";
 import type { CheckResult, Claim, Snapshot } from "./types";
 
 /** Stored with every investigation. Raise it when a change can alter results. */
-export const ENGINE_VERSION = "1";
+export const ENGINE_VERSION = "2";
 
 export interface Investigation {
   results: ({ claim: Claim } & CheckResult)[];

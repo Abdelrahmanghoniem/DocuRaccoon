@@ -3,7 +3,7 @@ import { db } from "@/server/db/client";
 import { withOwner, type Tx } from "@/server/db/owner";
 import { createUser, createUserWithCase, repositoryData } from "./fixtures";
 
-const TABLES = ["GitHubConnection", "Repository", "Investigation", "Claim", "Finding", "Evidence"] as const;
+const TABLES = ["GitHubConnection", "Repository", "Investigation", "Claim", "Finding", "Evidence", "AiVerdictCache"] as const;
 
 const count = async (tx: Pick<Tx, "$queryRawUnsafe">, table: string) => {
   const [row] = await tx.$queryRawUnsafe<{ n: number }[]>(`SELECT count(*)::int AS n FROM "${table}"`);

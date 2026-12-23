@@ -6,7 +6,7 @@ DocuRaccoon finds contradictions between a repository's documentation and its co
 each one. Deterministic rules come first; AI is an optional extra that runs only on free tiers.
 
 **Status:** in development. Sign-in, the rule engine, the GitHub connection and background investigations are built.
-The AI judge is next.
+So is the AI judge for prose in public repositories.
 See [PROJECT_STATUS.md](PROJECT_STATUS.md) and the [design](docs/superpowers/specs/2026-12-23-docuraccoon-design.md).
 
 ## Setup
@@ -43,6 +43,12 @@ Generate a client secret, then fill in `APP_URL`, `GITHUB_APP_SLUG`, `GITHUB_APP
 node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"
 ```
 
+### Add the AI judge (optional)
+
+Rules work without it. To check prose in public repositories, create a free key at
+[console.groq.com/keys](https://console.groq.com/keys) and set `GROQ_API_KEY`. Stay on the free plan and add no payment
+method, so it can never cost anything. Turn on Zero Data Retention under Data Controls, so Groq keeps no excerpts.
+
 ## Checks
 
 `npm run lint`, `npm run typecheck`, `npm test`. Tests need no account or keys: they start a temporary local Postgres,
@@ -52,6 +58,8 @@ so data isolation is tested against the real database engine.
 
 `npm run investigate -- <folder>` compares the docs and code in a local folder. Add `--all` to see inconclusive claims.
 `npm run test:evals` scores the engine on the fixture repositories in `evals/cases`.
+`npm run evals:ai` scores the real AI model on the labelled repositories in `evals/behavior`. It needs `GROQ_API_KEY`,
+uses part of the free daily quota and can take several minutes.
 
 ## How private data stays private
 
@@ -62,9 +70,22 @@ so data isolation is tested against the real database engine.
 4. GitHub access is read-only and limited to the repositories the user picks. Tokens are stored encrypted.
 5. Source files are read in memory and dropped after each run. Only the documentation lines it checks and the code
    lines it cites are stored, with likely secrets masked. Files such as `.env` and private keys are never read.
+6. Only code excerpts and sentences from public repositories are sent to the AI, with likely secrets masked. A repository
+   is private or public according to what GitHub says during the same run.
 
 ## How investigations run
 
 Opening a case stores a job. The request that opened it starts the work after answering, and the case page keeps asking
-the server to continue, so a run whose server stopped is picked up again after three minutes. A daily sweep finishes
+the server to continue, so a run whose server stopped is picked up again after five and a half minutes. A daily sweep finishes
 cases nobody is watching. A job gets three attempts, then the case fails with a reason.
+
+## How the AI judge works
+
+1. Rules run first. The AI only sees sentences about behaviour that rules cannot settle, each with the two most related
+   pieces of code, found by keyword search.
+2. It must quote the code that decides the matter. The quote is looked up in the code it was shown, and the path and
+   lines come from there. An answer without a real quote counts as inconclusive.
+3. Each contradiction goes to a second request that defends the documentation. What survives is shown as "Likely", never
+   as verified.
+4. When the quota, the time or the service runs out, the case is "Partly reviewed" and says how much is left. Answers are
+   cached per user, so the next run continues from there.

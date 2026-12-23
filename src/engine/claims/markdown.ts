@@ -12,6 +12,8 @@ export interface Fragment {
   type: "prose" | "inlineCode" | "codeLine" | "link";
   value: string;
   line: number;
+  /** Prose can span several lines. Everything else is on one. */
+  endLine: number;
   /** Code block language, lower case. */
   language?: string;
   /** The sentence or table row the fragment belongs to. */
@@ -67,7 +69,8 @@ export function parseDocument({ path, content }: SourceFile): Document {
     if (node.type === "heading") heading = toString(node);
     const add = (type: Fragment["type"], value: string, at = line, language?: string) => {
       if (value.length > MAX_FRAGMENT_LENGTH) return;
-      document.fragments.push({ type, value, line: at, language, context: contextOf(node, ancestors), heading });
+      const endLine = type === "prose" ? node.position!.end.line : at;
+      document.fragments.push({ type, value, line: at, endLine, language, context: contextOf(node, ancestors), heading });
     };
 
     if (node.type === "code") {

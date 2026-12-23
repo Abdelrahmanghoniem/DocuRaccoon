@@ -37,7 +37,7 @@ export function InvestigationProgress({ id }: { id: string }) {
   return (
     <section className="panel" aria-live="polite">
       <h2>Going through the bins</h2>
-      <p className="muted">{problem ?? "Reading the docs and the code. This usually takes less than a minute. You can leave this page and come back."}</p>
+      <p className="muted">{problem ?? "Reading the docs and the code. This can take a few minutes when the AI has much to review. You can leave this page and come back."}</p>
     </section>
   );
 }

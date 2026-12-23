@@ -70,7 +70,7 @@ export async function getInvestigation(ownerId: string, id: string) {
     await tx.investigation.findFirst({
       where: { id, ownerId },
       include: {
-        repository: { select: { fullName: true } },
+        repository: { select: { fullName: true, isPrivate: true } },
         claims: {
           where: { ownerId, outcome: "CONTRADICTED" },
           orderBy: [{ path: "asc" }, { startLine: "asc" }],
@@ -78,19 +78,26 @@ export async function getInvestigation(ownerId: string, id: string) {
         },
       },
     }),
-    await tx.claim.groupBy({ by: ["outcome"], where: { investigationId: id, ownerId }, _count: true }),
+    await tx.claim.groupBy({ by: ["outcome", "kind"], where: { investigationId: id, ownerId }, _count: true }),
   ]);
   if (!investigation) throw errors.notFound("Case");
 
   const { claims, ...details } = investigation;
-  const countOf = (outcome: string) => outcomes.find((group) => group.outcome === outcome)?._count ?? 0;
-  return {
-    ...details,
-    counts: {
+  const countWhere = (isAi: boolean) => {
+    const countOf = (outcome: string) =>
+      outcomes.filter((group) => group.outcome === outcome && (group.kind === "BEHAVIOR") === isAi).reduce((sum, group) => sum + group._count, 0);
+    return {
       contradicted: countOf("CONTRADICTED"),
       inconclusive: countOf("INCONCLUSIVE"),
       consistent: countOf("CONSISTENT"),
-    },
+      notReviewed: countOf("NOT_REVIEWED"),
+    };
+  };
+  return {
+    ...details,
+    // Kept apart, so an AI opinion is never counted among what the rules proved.
+    counts: countWhere(false),
+    aiCounts: countWhere(true),
     contradictions: claims
       .flatMap(({ finding, ...claim }) => (finding ? [{ claim, finding }] : []))
       .sort((a, b) => SEVERITY_ORDER[a.finding.severity] - SEVERITY_ORDER[b.finding.severity]),

@@ -20,6 +20,8 @@ export default defineConfig({
           include: ["tests/integration/**/*.test.ts"],
           globalSetup: ["tests/global-setup.ts"],
           testTimeout: 20_000,
+          // The files share one database, and a sweep takes every waiting job in it.
+          fileParallelism: false,
         },
       },
     ],

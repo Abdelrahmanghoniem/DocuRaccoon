@@ -41,6 +41,13 @@ export type ClaimKind = ClaimTarget["kind"];
 export type Claim = Location & ClaimTarget & { text: string };
 export type ClaimOf<K extends ClaimKind> = Extract<Claim, { kind: K }>;
 
+/** A statement in prose about what the code does. No rule can settle it. */
+export interface Statement extends Location {
+  kind: "BEHAVIOR";
+  text: string;
+  heading: string;
+}
+
 export type Evidence =
   | (Location & { kind: "EXCERPT"; excerpt: string })
   | { kind: "ABSENCE"; searchedFor: string; filesSearched: number; filesSkipped: number };
@@ -48,8 +55,8 @@ export type Evidence =
 export type Severity = "LOW" | "MEDIUM" | "HIGH";
 
 export interface Finding {
-  /** Rules prove or abstain. LIKELY belongs to AI judgments and is never produced here. */
-  verdict: "VERIFIED" | "INCONCLUSIVE";
+  /** Rules prove (VERIFIED) or abstain. LIKELY is an AI judgment with checked citations, and never more than that. */
+  verdict: "VERIFIED" | "LIKELY" | "INCONCLUSIVE";
   severity: Severity;
   title: string;
   explanation: string;
@@ -59,3 +66,6 @@ export interface Finding {
 export type CheckResult =
   | { outcome: "CONSISTENT"; finding?: undefined }
   | { outcome: "CONTRADICTED" | "INCONCLUSIVE"; finding: Finding };
+
+/** NOT_REVIEWED: nobody has judged it. It must never be shown as consistent. */
+export type ReviewResult = CheckResult | { outcome: "NOT_REVIEWED"; finding?: undefined };

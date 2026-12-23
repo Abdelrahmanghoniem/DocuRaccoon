@@ -165,8 +165,8 @@ describe("interruptions", () => {
     const slow = (await claimJob())!;
     await makeAvailable();
     const fast = (await claimJob())!;
-    await runJob(fast);
-    await runJob(slow);
+    await runJob(fast, Date.now());
+    await runJob(slow, Date.now());
     const { counts, status } = await getInvestigation(user.id, id);
     expect({ status, contradicted: counts.contradicted }).toEqual({ status: "SUCCEEDED", contradicted: 1 });
   });

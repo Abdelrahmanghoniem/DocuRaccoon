@@ -39,7 +39,8 @@ function ConnectPanel() {
       <h2>Connect GitHub</h2>
       <p className="muted">
         DocuRaccoon reads code and never changes it. You choose which repositories it may open. It stores the
-        documentation lines it checks and the code lines it cites, not your source files.
+        documentation lines it checks and the code lines it cites, not your source files. For public repositories, short code excerpts are sent to Groq, an AI
+        service, to check prose. Private repositories are checked by rules only, on our own server.
       </p>
       {/* A plain link: this address redirects to GitHub, so it must not be prefetched. */}
       <a className="button button-primary" href="/api/github/connect">

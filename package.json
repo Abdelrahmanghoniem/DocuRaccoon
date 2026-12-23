@@ -19,7 +19,8 @@
     "db:app-role": "node scripts/db-app-role.mjs",
     "postinstall": "prisma generate",
     "test:evals": "vitest run --project evals",
-    "investigate": "tsx evals/investigate.ts"
+    "investigate": "tsx evals/investigate.ts",
+    "evals:ai": "node --conditions=react-server --env-file=.env.local --import tsx evals/ai.ts"
   },
   "dependencies": {
     "@clerk/nextjs": "^7.15.3",
