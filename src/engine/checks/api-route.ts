@@ -1,7 +1,7 @@
 import { excerpt, isCode } from "../files";
 import type { Facts, RouteFact } from "../facts/types";
 import type { CheckResult, ClaimOf, Snapshot } from "../types";
-import { CONSISTENT, contradicted, inconclusive } from "./result";
+import { CONSISTENT, contradicted, inconclusive, UNREAD_SUBMODULE } from "./result";
 
 const segmentsOf = (route: string) => route.split("/").filter(Boolean);
 const isParameter = (segment: string) => /^([:{[<]|\$\{)/.test(segment);
@@ -30,6 +30,7 @@ export function checkApiRoute({ method, route }: ClaimOf<"API_ROUTE">, facts: Fa
       excerpt(snapshot, facts.unresolvedRoutes),
     ]);
   }
+  if (snapshot.submodules.length > 0) return inconclusive(title, UNREAD_SUBMODULE);
   if (skipped > 0) return inconclusive(title, `${skipped} code files could not be searched.`);
 
   const samePath = facts.routes.filter((fact) => matches(documented, segmentsOf(fact.route)));

@@ -2,7 +2,7 @@ import { excerpt, isConsumer } from "../files";
 import { closest } from "../similar";
 import type { Facts } from "../facts/types";
 import type { CheckResult, ClaimOf, Snapshot } from "../types";
-import { CONSISTENT, contradicted, inconclusive } from "./result";
+import { CONSISTENT, contradicted, inconclusive, UNREAD_SUBMODULE } from "./result";
 
 const PLATFORM = /^(NODE|NPM|YARN|PNPM|VERCEL|NETLIFY|GITHUB|CI|AWS|DOCKER|COMPOSE|POSTGRES|MYSQL|PG|HTTPS?|NO|XDG|TURBO)_/;
 // Too common to link a variable to a package.
@@ -34,6 +34,7 @@ export function checkEnvironmentVariable({ name }: ClaimOf<"ENV_VAR">, facts: Fa
   const reader = likelyReader(name, facts);
   if (PLATFORM.test(name)) return inconclusive(title, "The runtime or hosting platform may use this variable.", [absence]);
   if (reader) return inconclusive(title, `The "${reader}" package may read this variable itself.`, [absence]);
+  if (snapshot.submodules.length > 0) return inconclusive(title, UNREAD_SUBMODULE, [absence]);
   if (skipped > 0) return inconclusive(title, `${skipped} files could not be searched.`, [absence]);
   if (facts.computedEnvironmentRead) {
     return inconclusive(title, "Some variable names are computed at run time, so this one may be read indirectly.", [

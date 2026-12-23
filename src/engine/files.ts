@@ -46,6 +46,19 @@ export const isDocumentation = ({ path }: SourceFile) =>
 const SOURCE_ROOT = /(^|\/)(src|app|pages|routes|server)\/.*$/;
 export const isCode = (path: string) => CODE.test(path) && !SAMPLE.test(path.replace(SOURCE_ROOT, "$1"));
 
+export const MAX_FILE_BYTES = 1_000_000;
+
+const NOT_TEXT =
+  /\.(png|jpe?g|gif|webp|avif|bmp|ico|icns|svg|psd|ai|sketch|fig|pdf|docx?|xlsx?|pptx?|zip|gz|tgz|bz2|xz|7z|rar|jar|war|mp[34]|m4[av]|mov|avi|webm|wav|ogg|flac|woff2?|ttf|otf|eot|exe|dll|so|dylib|bin|wasm|class|pyc|db|sqlite3?|csv|tsv|parquet|map|snap)$/i;
+const SENSITIVE =
+  /(^|\/)(\.env(?!\.(example|sample|template|defaults)$)(\.[^/]*)?|\.netrc|id_(rsa|dsa|ecdsa|ed25519)[^/]*|[^/]*\.(pem|key|p12|pfx|jks|keystore|ppk))$/i;
+
+/**
+ * Whether a loader should read this file. The others are listed by path only: they cannot settle a claim, so they do
+ * not count as skipped, and secrets are never loaded.
+ */
+export const isWorthReading = (path: string) => !NOT_TEXT.test(path) && !SENSITIVE.test(path);
+
 /** Runs a parser. Undefined when the input is nested too deeply, so one hostile file cannot end the investigation. */
 export function unlessTooDeep<T>(parse: () => T): T | undefined {
   try {

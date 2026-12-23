@@ -4,7 +4,7 @@ import type { Snapshot } from "@/engine/types";
 
 function repo(files: Record<string, string>, skipped: Snapshot["skipped"] = []): Snapshot {
   const paths = [...Object.keys(files), ...skipped.map((file) => file.path)];
-  return { files: Object.entries(files).map(([path, content]) => ({ path, content })), paths, skipped };
+  return { files: Object.entries(files).map(([path, content]) => ({ path, content })), paths, links: [], submodules: [], skipped };
 }
 
 /** "OUTCOME path:line" for every claim, so one assertion covers outcome and location. */
@@ -28,6 +28,22 @@ describe("what an absence can prove", () => {
 
   it("is inconclusive when code cannot be parsed", () => {
     expect(outcomes(repo({ "README.md": readme, "a.ts": deeplyNested }))).toEqual(["INCONCLUSIVE README.md:1"]);
+  });
+
+  it("is inconclusive about paths behind a symlink or submodule", () => {
+    const snapshot = { ...repo({ "README.md": "See [the guide](vendor-docs/guide.md)." }), links: ["vendor-docs"] };
+    expect(outcomes(snapshot)).toEqual(["INCONCLUSIVE README.md:1"]);
+  });
+
+  it("proves nothing absent while a submodule is unread", () => {
+    const files = {
+      "README.md": "Run `npm run deploy`.\n\nSet `QUEUE_REGION` in your environment.\n\n`GET /api/orders/late` lists late orders.",
+      "package.json": '{ "scripts": { "build": "tsc" } }',
+      "src/server.js": 'const app = require("express")();\napp.get("/api/orders", list);',
+    };
+    const lines = [1, 3, 5].map((line) => `README.md:${line}`);
+    expect(outcomes(repo(files))).toEqual(lines.map((line) => `CONTRADICTED ${line}`));
+    expect(outcomes({ ...repo(files), submodules: ["services/api"] })).toEqual(lines.map((line) => `INCONCLUSIVE ${line}`));
   });
 
   it("counts variables that only tests use", () => {

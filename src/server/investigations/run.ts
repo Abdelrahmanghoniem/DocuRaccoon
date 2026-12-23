@@ -1,0 +1,56 @@
+import "server-only";
+import { investigate } from "@/engine/investigate";
+import { withOwner } from "../db/owner";
+import { AppError } from "../errors";
+import { readRepository } from "../github/api";
+import { withGitHub } from "../github/connection";
+import { readSnapshot } from "../github/snapshot";
+import { finishJob, MAX_ATTEMPTS, retryLater, type ClaimedJob } from "../jobs/queue";
+import { saveResults } from "./save";
+
+const TEMPORARY = new Set(["GITHUB_UNAVAILABLE", "GITHUB_RATE_LIMITED"]);
+
+/** Runs a claimed job to its end, a retry or a failure. Never throws for a failed investigation. */
+export async function runJob(job: ClaimedJob): Promise<void> {
+  if (job.attempts > MAX_ATTEMPTS) return fail(job, "The investigation was interrupted too many times.");
+  try {
+    await attempt(job);
+  } catch (error) {
+    const isExpected = error instanceof AppError;
+    if (!isExpected) console.error("Investigation attempt failed", { investigationId: job.investigationId, error });
+    const canRetry = (!isExpected || TEMPORARY.has(error.code)) && job.attempts < MAX_ATTEMPTS;
+    if (canRetry) await retryLater(job);
+    else await fail(job, isExpected ? error.message : "Something went wrong during the investigation.");
+  }
+}
+
+async function attempt(job: ClaimedJob): Promise<void> {
+  const { ownerId, investigationId } = job;
+  const target = await withOwner(ownerId, async (tx) => {
+    if (!(await tx.job.findFirst({ where: { id: job.id, leaseToken: job.leaseToken } }))) return null;
+    await tx.investigation.updateMany({ where: { id: investigationId, ownerId, status: "QUEUED" }, data: { status: "RUNNING" } });
+    return tx.investigation.findFirst({ where: { id: investigationId, ownerId }, include: { repository: true } });
+  });
+  // The repository was deleted, or another worker took over.
+  if (!target) return;
+
+  const snapshot = await withGitHub(ownerId, async (token) => {
+    // Read again on every run: a repository may have been renamed or made private since the case was opened.
+    const { fullName, defaultBranch, isPrivate, githubId } = await readRepository(token, target.repository.githubId);
+    const where = { id: target.repositoryId, ownerId };
+    await withOwner(ownerId, (tx) => tx.repository.updateMany({ where, data: { fullName, defaultBranch, isPrivate } }));
+    return readSnapshot(token, { fullName, defaultBranch, isPrivate, githubId }, target.commitSha);
+  });
+  await saveResults(job, investigate(snapshot));
+}
+
+async function fail(job: ClaimedJob, failureReason: string): Promise<void> {
+  const { ownerId, investigationId } = job;
+  await withOwner(ownerId, async (tx) => {
+    if (!(await finishJob(tx, job))) return;
+    await tx.investigation.update({
+      where: { id: investigationId, ownerId },
+      data: { status: "FAILED", failureReason, finishedAt: new Date() },
+    });
+  });
+}

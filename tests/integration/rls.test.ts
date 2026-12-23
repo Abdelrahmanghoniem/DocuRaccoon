@@ -3,7 +3,7 @@ import { db } from "@/server/db/client";
 import { withOwner, type Tx } from "@/server/db/owner";
 import { createUser, createUserWithCase, repositoryData } from "./fixtures";
 
-const TABLES = ["Repository", "Investigation", "Claim", "Finding", "Evidence"] as const;
+const TABLES = ["GitHubConnection", "Repository", "Investigation", "Claim", "Finding", "Evidence"] as const;
 
 const count = async (tx: Pick<Tx, "$queryRawUnsafe">, table: string) => {
   const [row] = await tx.$queryRawUnsafe<{ n: number }[]>(`SELECT count(*)::int AS n FROM "${table}"`);
@@ -78,7 +78,8 @@ describe("ownership rules", () => {
              c.relrowsecurity AND c.relforcerowsecurity
                AND EXISTS (SELECT 1 FROM pg_policy p WHERE p.polrelid = c.oid) AS protected
       FROM pg_class c JOIN pg_attribute a ON a.attrelid = c.oid
-      WHERE c.relkind = 'r' AND a.attname = 'ownerId' AND NOT a.attisdropped`;
+      WHERE c.relkind = 'r' AND a.attname = 'ownerId' AND NOT a.attisdropped
+        AND c.relname <> 'Job' -- Ids and lease state only; the sweep must find work before it knows the owner.`;
     expect(tables.length).toBeGreaterThanOrEqual(TABLES.length);
     expect(tables.filter((t) => !t.protected)).toEqual([]);
   });

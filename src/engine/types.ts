@@ -8,6 +8,10 @@ export interface Snapshot {
   files: SourceFile[];
   /** Every path in the repository, including files whose content was not read. */
   paths: string[];
+  /** Symbolic links, which are not followed. A target inside the repository is read at its own path. */
+  links: string[];
+  /** Folders whose content lives in another repository and was not read. Nothing can be proven absent when there are any. */
+  submodules: string[];
   /** Files whose content could not be used. They limit what an absence can prove. */
   skipped: { path: string; reason: string }[];
 }
