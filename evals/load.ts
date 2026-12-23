@@ -9,7 +9,9 @@ const IGNORED_DIRECTORIES = new Set([".git", "node_modules", ".next", "dist", "b
 export function loadSnapshot(root: string): Snapshot {
   const snapshot: Snapshot = { files: [], paths: [], links: [], submodules: [], skipped: [] };
   const walk = (directory: string) => {
-    for (const entry of readdirSync(directory, { withFileTypes: true })) {
+    // Each system lists files in its own order, and results are numbered in reading order.
+    const entries = readdirSync(directory, { withFileTypes: true }).sort((a, b) => (a.name < b.name ? -1 : 1));
+    for (const entry of entries) {
       const absolute = join(directory, entry.name);
       const path = relative(root, absolute).split(sep).join("/");
       if (entry.isDirectory()) {
