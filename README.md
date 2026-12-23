@@ -104,7 +104,9 @@ uses part of the free daily quota and can take several minutes.
    is private or public according to what GitHub says during the same run.
 
 7. Every page has a strict Content Security Policy: only scripts with that response's one-time code run.
-8. Deleting the account at Clerk deletes the user's data here and withdraws the GitHub authorization.
+8. Deleting the account at Clerk deletes the user's data here, including the stored GitHub tokens. It also asks GitHub to
+   withdraw the authorization, but GitHub ignores that if the token has already expired (after 8 hours). The user can
+   always remove the app in GitHub's settings.
 
 ## The raccoon
 

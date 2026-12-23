@@ -43,7 +43,7 @@ export async function completeConnection({ ownerId, verifier }: Attempt, code: s
   });
 }
 
-/** Forgets the tokens and withdraws the authorization at GitHub. Existing cases stay. */
+/** Forgets the tokens and asks GitHub to withdraw the authorization (needs an unexpired token). Existing cases stay. */
 export async function disconnect(ownerId: string): Promise<void> {
   const connection = await find(ownerId);
   if (!connection) return;
