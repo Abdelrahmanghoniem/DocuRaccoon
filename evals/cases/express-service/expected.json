@@ -1,0 +1,5 @@
+[
+  { "kind": "SCRIPT", "path": "README.md", "line": 3 },
+  { "kind": "ENV_VAR", "path": "README.md", "line": 5 },
+  { "kind": "API_ROUTE", "path": "README.md", "line": 10 }
+]

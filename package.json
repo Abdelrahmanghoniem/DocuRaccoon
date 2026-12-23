@@ -3,7 +3,9 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "engines": { "node": ">=22.13" },
+  "engines": {
+    "node": ">=22.13"
+  },
   "scripts": {
     "dev": "next dev",
     "build": "prisma generate && next build",
@@ -15,29 +17,41 @@
     "test:integration": "vitest run --project integration",
     "db:migrate": "prisma migrate deploy",
     "db:app-role": "node scripts/db-app-role.mjs",
-    "postinstall": "prisma generate"
+    "postinstall": "prisma generate",
+    "test:evals": "vitest run --project evals",
+    "investigate": "tsx evals/investigate.ts"
   },
   "dependencies": {
     "@clerk/nextjs": "^7.15.3",
     "@prisma/adapter-pg": "7.10.1",
     "@prisma/client": "7.10.1",
+    "ignore": "^7.0.18",
+    "mdast-util-from-markdown": "^2.1.0",
+    "mdast-util-gfm": "^3.1.0",
+    "mdast-util-to-string": "^4.0.0",
+    "micromark-extension-gfm": "^3.0.0",
     "next": "16.5.3",
     "pg": "^8.23.1",
     "react": "19.3.1",
     "react-dom": "19.3.1",
+    "semver": "^7.8.6",
     "server-only": "^0.0.1",
+    "unist-util-visit-parents": "^6.1.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@types/mdast": "^4.0.4",
     "@types/node": "^22.20.7",
     "@types/pg": "^8.23.1",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "@types/semver": "^7.8.0",
     "dotenv": "^18.0.10",
     "embedded-postgres": "19.0.0-beta.20",
     "eslint": "^9",
     "eslint-config-next": "16.5.3",
     "prisma": "7.10.1",
+    "tsx": "^4.23.16",
     "typescript": "~6.0.3",
     "vitest": "^5.1.2"
   }

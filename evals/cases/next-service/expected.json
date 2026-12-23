@@ -1,0 +1,10 @@
+[
+  { "kind": "VERSION", "path": "README.md", "line": 3 },
+  { "kind": "VERSION", "path": "README.md", "line": 7 },
+  { "kind": "SCRIPT", "path": "README.md", "line": 13 },
+  { "kind": "ENV_VAR", "path": "README.md", "line": 21 },
+  { "kind": "API_ROUTE", "path": "README.md", "line": 28 },
+  { "kind": "API_ROUTE", "path": "README.md", "line": 29 },
+  { "kind": "FILE_PATH", "path": "README.md", "line": 31 },
+  { "kind": "FILE_PATH", "path": "README.md", "line": 32 }
+]

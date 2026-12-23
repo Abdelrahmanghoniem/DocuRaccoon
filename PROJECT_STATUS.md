@@ -4,9 +4,9 @@ Updated 2026-12-23.
 
 | # | Milestone | State |
 |---|---|---|
-| 1 | Foundation, Clerk, data isolation, CI | Built. Real sign-in and Neon not yet tested (need keys) |
-| 2 | Rule engine and evals | Next |
-| 3 | GitHub App and jobs | |
+| 1 | Foundation, Clerk, data isolation, CI | Built. Neon works; a completed sign-in is not yet tested |
+| 2 | Rule engine and evals | Built |
+| 3 | GitHub App and jobs | Next |
 | 4 | Gemini judge and citation checks | |
 | 5 | Case file and reports | |
 | 6 | Demo, brand, hardening, deployment | |
@@ -20,6 +20,9 @@ Updated 2026-12-23.
   its binaries are used.
 - `ensureUser` avoids Prisma `upsert`, which failed when several first requests arrived together.
 
+- The engine prefers silence to a wrong accusation. Rules answer `VERIFIED` or `INCONCLUSIVE`, never "likely".
+- Changelogs, plans, tests, examples and tool folders such as `.agents` are not treated as documentation.
+
 ## Open questions
 
 - **AI provider for the public site** (before milestone 4). Free Gemini may not serve users in the EEA, UK or
@@ -27,8 +30,9 @@ Updated 2026-12-23.
 
 ## Not verified yet
 
-- Real Clerk sign-in, the signed-in `/cases` page, Neon migrations and `db:app-role`.
-- CI has never run. The test database has only been started on Windows.
+- Completing a Clerk sign-in and the signed-in `/cases` page. The sign-in page loads with real keys.
+- Engine accuracy beyond 3 fixture repositories and 3 real ones. The rules were tuned on these, so their perfect score
+  is a regression check, not an accuracy estimate.
 
 ## Known issues
 
@@ -37,6 +41,11 @@ Updated 2026-12-23.
 - ESLint 9 is past its support window; stay until `eslint-config-next` is confirmed to work with ESLint 10.
 - No `script-src` CSP yet (milestone 6).
 
+- User data is not deleted when a Clerk account is deleted (before launch).
+- API routes are read from Next.js and Express-style code only. A router mounted under a prefix makes missing routes
+  inconclusive.
+
 ## Next
 
-Milestone 2: pure engine in `src/engine/`, with fixture repositories in `evals/`. It needs no keys.
+Milestone 3: read-only GitHub App, repository snapshots and background jobs. The snapshot loader must list every path,
+including files it does not read; the local loader in `evals/` leaves out build folders.

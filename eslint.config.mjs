@@ -15,5 +15,14 @@ export default defineConfig([
     ignores: ["src/server/auth/**", "src/proxy.ts"],
     rules: { "no-restricted-imports": ["error", { paths: [clerkServer] }] },
   },
-  globalIgnores([".next/**", "coverage/**", "next-env.d.ts", "src/generated/**"]),
+  {
+    files: ["src/engine/**/*.ts"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        { patterns: [{ group: ["@/*", "next*", "@clerk/*", "@prisma/*", "node:*"], message: "The engine is pure: no I/O, no framework." }] },
+      ],
+    },
+  },
+  globalIgnores([".next/**", "coverage/**", "next-env.d.ts", "src/generated/**", "evals/cases/**"]),
 ]);

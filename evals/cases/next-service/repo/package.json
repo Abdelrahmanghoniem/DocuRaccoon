@@ -1,0 +1,14 @@
+{
+  "name": "orders",
+  "engines": { "node": ">=20.9" },
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "db:deploy": "node scripts/migrate.js"
+  },
+  "dependencies": {
+    "next": "^16.1.0",
+    "react": "^19.2.0",
+    "zod": "^4.0.0"
+  }
+}
