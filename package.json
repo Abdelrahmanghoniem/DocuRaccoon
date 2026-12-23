@@ -20,7 +20,8 @@
     "postinstall": "prisma generate",
     "test:evals": "vitest run --project evals",
     "investigate": "tsx evals/investigate.ts",
-    "evals:ai": "node --conditions=react-server --env-file=.env.local --import tsx evals/ai.ts"
+    "evals:ai": "node --conditions=react-server --env-file=.env.local --import tsx evals/ai.ts",
+    "demo:build": "tsx evals/build-demo.ts"
   },
   "dependencies": {
     "@clerk/nextjs": "^7.15.3",
@@ -38,6 +39,7 @@
     "semver": "^7.8.6",
     "server-only": "^0.0.1",
     "tar-stream": "^3.3.0",
+    "three": "^0.188.0",
     "typescript": "~6.0.3",
     "unist-util-visit-parents": "^6.1.0",
     "zod": "^4.6.7"
@@ -50,6 +52,7 @@
     "@types/react-dom": "^19",
     "@types/semver": "^7.8.0",
     "@types/tar-stream": "^3.1.5",
+    "@types/three": "^0.188.0",
     "dotenv": "^18.0.10",
     "embedded-postgres": "19.0.0-beta.20",
     "eslint": "^9",

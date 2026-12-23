@@ -4,9 +4,11 @@ import { ActionButton } from "@/components/ActionButton";
 import { CaseSummary, type Case } from "@/components/case-file/CaseSummary";
 import { ClaimList } from "@/components/case-file/ClaimList";
 import { InvestigationProgress } from "@/components/InvestigationProgress";
+import { reactionTo } from "@/components/raccoon/mood";
+import { RaccoonMood } from "@/components/raccoon/RaccoonMood";
 import { requirePageUser } from "@/server/auth/session";
 import { AppError } from "@/server/errors";
-import { getInvestigation, isView, listClaims } from "@/server/investigations/case-file";
+import { getInvestigation, isView, listClaims, VIEW_NAMES, type View } from "@/server/investigations/case-file";
 
 export const metadata: Metadata = { title: "Case" };
 
@@ -31,11 +33,12 @@ export default async function CasePage({ params, searchParams }: Props) {
   const isRunning = status === "QUEUED" || status === "RUNNING";
   const hasResults = status === "SUCCEEDED" || status === "PARTIAL";
   return (
-    <div className="stack">
+    <div className="stack stack-wide">
+      <RaccoonMood {...reactionTo(investigation)} />
       {/* The key gives a new case fresh buttons when "Investigate again" leads from one case to the next. */}
-      <header className="toolbar" key={id}>
+      <header className="page-head" key={id}>
         <div>
-          <h1 className="mono case-title">{repository.fullName}</h1>
+          <h1 className="case-title">{repository.fullName}</h1>
           <p className="muted">
             Commit <span className="mono">{commitSha.slice(0, 7)}</span>
           </p>
@@ -54,11 +57,11 @@ export default async function CasePage({ params, searchParams }: Props) {
           </div>
         )}
       </header>
-      {isRunning && <InvestigationProgress id={id} />}
+      {isRunning && <InvestigationProgress id={id} isQueued={status === "QUEUED"} openedAt={investigation.createdAt.toISOString()} />}
       {status === "FAILED" && (
-        <section className="panel" role="alert">
+        <section className="sheet empty" role="alert">
           <h2>This case could not be finished</h2>
-          <p className="muted">{investigation.failureReason}</p>
+          <p>{investigation.failureReason}</p>
         </section>
       )}
       {hasResults && <Results ownerId={user.id} investigation={investigation} query={await searchParams} />}
@@ -74,10 +77,19 @@ interface ResultsProps {
 
 async function Results({ ownerId, investigation, query }: ResultsProps) {
   const view = isView(query.view) ? query.view : "contradicted";
+  const { id, counts, aiCounts, repository, commitSha } = investigation;
+  const totals = Object.fromEntries(VIEW_NAMES.map((name) => [name, counts[name] + aiCounts[name]])) as Record<View, number>;
   return (
     <>
       <CaseSummary investigation={investigation} />
-      <ClaimList investigation={investigation} view={view} result={await listClaims(ownerId, investigation.id, view, Number(query.page))} />
+      <ClaimList
+        path={`/cases/${id}`}
+        source={{ fullName: repository.fullName, commitSha }}
+        totals={totals}
+        view={view}
+        result={await listClaims(ownerId, id, view, Number(query.page))}
+        canDismiss
+      />
       <p className="print-only">This page shows one part of the case. The downloaded report lists every contradiction.</p>
     </>
   );

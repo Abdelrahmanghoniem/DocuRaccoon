@@ -6,8 +6,14 @@ import { useEffect, useState } from "react";
 const POLL_MS = 2_500;
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
+interface Props {
+  id: string;
+  isQueued: boolean;
+  openedAt: string;
+}
+
 /** Keeps the run moving while the page is open: each call resumes it if its worker stopped. */
-export function InvestigationProgress({ id }: { id: string }) {
+export function InvestigationProgress({ id, isQueued, openedAt }: Props) {
   const router = useRouter();
   const [problem, setProblem] = useState<string>();
 
@@ -35,9 +41,28 @@ export function InvestigationProgress({ id }: { id: string }) {
   }, [id, router]);
 
   return (
-    <section className="panel" aria-live="polite">
-      <h2>Going through the bins</h2>
-      <p className="muted">{problem ?? "Reading the docs and the code. This can take a few minutes when the AI has much to review. You can leave this page and come back."}</p>
+    <section className="sheet working">
+      <h2>{isQueued ? "Putting on the hat" : "Going through the bins"}</h2>
+      <p aria-live="polite">{problem ?? "Reading the docs and the code. Most cases take seconds; a few minutes when the AI has much to review."}</p>
+      <p className="muted">
+        You can leave this page and come back. <Elapsed since={openedAt} />
+      </p>
     </section>
+  );
+}
+
+function Elapsed({ since }: { since: string }) {
+  const [seconds, setSeconds] = useState<number>();
+  useEffect(() => {
+    const timer = setInterval(() => setSeconds(Math.max(0, Math.floor((Date.now() - Date.parse(since)) / 1000))), 1000);
+    return () => clearInterval(timer);
+  }, [since]);
+  if (seconds === undefined) return null;
+  const minutes = Math.floor(seconds / 60);
+  return (
+    <span className="working-time">
+      Case opened {minutes > 0 && `${minutes} min `}
+      {seconds % 60} s ago.
+    </span>
   );
 }

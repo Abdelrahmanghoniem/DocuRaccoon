@@ -1,7 +1,7 @@
 import Link from "next/link";
-import type { listClaims, View } from "@/server/investigations/case-file";
-import type { Case } from "./CaseSummary";
-import { ClaimCard } from "./ClaimCard";
+import type { View } from "@/server/investigations/case-file";
+import type { CaseClaim } from "./claim";
+import { ClaimCard, type Source } from "./ClaimCard";
 
 const VIEW_LABEL: Record<View, string> = {
   contradicted: "Contradicted",
@@ -13,21 +13,24 @@ const VIEW_LABEL: Record<View, string> = {
 const VIEWS = Object.keys(VIEW_LABEL) as View[];
 
 interface Props {
-  investigation: Case;
+  /** The address of the page that shows the case. */
+  path: string;
+  source: Source;
+  totals: Record<View, number>;
   view: View;
-  result: Awaited<ReturnType<typeof listClaims>>;
+  result: { claims: CaseClaim[]; page: number; pages: number; total: number };
+  canDismiss?: boolean;
 }
 
-export function ClaimList({ investigation, view, result }: Props) {
-  const { id, repository, commitSha, counts, aiCounts } = investigation;
+export function ClaimList({ path, source, totals, view, result, canDismiss = false }: Props) {
   const { claims, page, pages, total } = result;
-  const linkTo = (target: View, number = 1) => `/cases/${id}?view=${target}${number > 1 ? `&page=${number}` : ""}`;
+  const linkTo = (target: View, number = 1) => `${path}?view=${target}${number > 1 ? `&page=${number}` : ""}`;
   return (
-    <section className="stack">
+    <section className="stack stack-wide">
       <nav className="tabs" aria-label="Claims by outcome">
         {VIEWS.map((item) => (
           <Link key={item} href={linkTo(item)} aria-current={item === view ? "page" : undefined} scroll={false}>
-            {VIEW_LABEL[item]} <span className="mono">{counts[item] + aiCounts[item]}</span>
+            {VIEW_LABEL[item]} <span className="mono">{totals[item]}</span>
           </Link>
         ))}
       </nav>
@@ -37,11 +40,11 @@ export function ClaimList({ investigation, view, result }: Props) {
         {pages > 1 && <span className="muted">, page {page} of {pages}</span>}
       </h2>
       {claims.length === 0 ? (
-        <p className="muted">{emptyText(investigation, view)}</p>
+        <p className="sheet">{emptyText(totals, view)}</p>
       ) : (
-        <ul className="case-list">
+        <ul className="claims">
           {claims.map((claim) => (
-            <ClaimCard key={claim.id} claim={claim} source={{ fullName: repository.fullName, commitSha }} />
+            <ClaimCard key={claim.id} claim={claim} source={source} canDismiss={canDismiss} />
           ))}
         </ul>
       )}
@@ -63,10 +66,9 @@ export function ClaimList({ investigation, view, result }: Props) {
   );
 }
 
-function emptyText({ counts, aiCounts }: Case, view: View): string {
+function emptyText(totals: Record<View, number>, view: View): string {
   if (view !== "contradicted") return "Nothing here.";
-  const sum = (item: View) => counts[item] + aiCounts[item];
-  if (sum("dismissed") > 0) return "Every contradiction in this case was dismissed.";
-  if (sum("consistent") + sum("inconclusive") === 0) return "Nothing in the docs could be checked against the code.";
+  if (totals.dismissed > 0) return "Every contradiction in this case was dismissed.";
+  if (totals.consistent + totals.inconclusive === 0) return "Nothing in the docs could be checked against the code.";
   return "Nothing that was checked disagrees with the code. That does not prove the rest of the docs right.";
 }

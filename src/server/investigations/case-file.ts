@@ -19,6 +19,7 @@ const VIEWS = {
   dismissed: DISMISSED,
 } satisfies Record<string, Prisma.ClaimWhereInput>;
 export type View = keyof typeof VIEWS;
+export const VIEW_NAMES = Object.keys(VIEWS) as View[];
 export const isView = (value: unknown): value is View => typeof value === "string" && Object.hasOwn(VIEWS, value);
 
 // The database sorts severity by its declaration order, LOW to HIGH. The id makes pages stable.

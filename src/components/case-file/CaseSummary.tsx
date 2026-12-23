@@ -11,12 +11,25 @@ export function CaseSummary({ investigation }: { investigation: Case }) {
   const { summary, gap } = proseCoverage(investigation);
   return (
     <div className="stack">
-      <p>
-        Rules checked {count(total, "claim")} in {count(docsRead ?? 0, "document")} against {count(filesRead ?? 0, "file")}.
-        {filesSkipped ? ` ${count(filesSkipped, "file")} could not be read.` : ""}
-      </p>
+      <RuleCoverage claims={total} docsRead={docsRead ?? 0} filesRead={filesRead ?? 0} filesSkipped={filesSkipped ?? 0} />
       <p>{summary}</p>
-      {gap && <p className="panel">{gap} Investigate again later to continue where this case stopped.</p>}
+      {gap && <p className="sheet">{gap} Investigate again later to continue where this case stopped.</p>}
     </div>
+  );
+}
+
+interface Coverage {
+  claims: number;
+  docsRead: number;
+  filesRead: number;
+  filesSkipped: number;
+}
+
+export function RuleCoverage({ claims, docsRead, filesRead, filesSkipped }: Coverage) {
+  return (
+    <p>
+      Rules checked {count(claims, "claim")} in {count(docsRead, "document")} against {count(filesRead, "file")}.
+      {filesSkipped > 0 && ` ${count(filesSkipped, "file")} could not be read.`}
+    </p>
   );
 }

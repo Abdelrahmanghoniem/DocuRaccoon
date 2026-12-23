@@ -44,7 +44,7 @@ export function ActionButton({ children, busyLabel, url, method, body, openCase,
 
   return (
     <div className="action">
-      <button type="button" className={isPrimary ? "button button-primary" : "button"} onClick={run} disabled={isBusy} aria-label={label}>
+      <button type="button" className={isPrimary ? "button button-primary" : "button button-quiet"} onClick={run} disabled={isBusy} aria-label={label}>
         {isBusy ? busyLabel : children}
       </button>
       {problem && (

@@ -13,9 +13,14 @@ export default async function RepositoriesPage({ searchParams }: { searchParams:
   const { problem } = await searchParams;
   return (
     <>
-      <h1>Repositories</h1>
+      <header className="page-head">
+        <div>
+          <h1>Repositories</h1>
+          <p className="muted">Pick a suspect. The raccoon reads the newest commit of its default branch.</p>
+        </div>
+      </header>
       {problem === "connect" && (
-        <p className="panel problem" role="alert">
+        <p className="sheet problem" role="alert">
           GitHub was not connected. Nothing was saved. Try again.
         </p>
       )}
@@ -26,21 +31,22 @@ export default async function RepositoriesPage({ searchParams }: { searchParams:
 
 function NotConfigured() {
   return (
-    <section className="panel">
+    <section className="sheet empty">
       <h2>GitHub is not set up on this server</h2>
-      <p className="muted">Add the GitHub App settings listed in the README, then restart the server.</p>
+      <p>Add the GitHub App settings listed in the README, then restart the server.</p>
     </section>
   );
 }
 
 function ConnectPanel() {
   return (
-    <section className="panel stack">
+    <section className="sheet empty">
       <h2>Connect GitHub</h2>
+      <p>DocuRaccoon reads code and never changes it. You choose which repositories it may open.</p>
       <p className="muted">
-        DocuRaccoon reads code and never changes it. You choose which repositories it may open. It stores the
-        documentation lines it checks and the code lines it cites, not your source files. For public repositories, short code excerpts are sent to Groq, an AI
-        service, to check prose. Private repositories are checked by rules only, on our own server.
+        It stores the documentation lines it checks and the code lines it cites, not your source files. For public
+        repositories, short code excerpts are sent to Groq, an AI service, to check prose. Private repositories are
+        checked by rules only, on our own server.
       </p>
       {/* A plain link: this address redirects to GitHub, so it must not be prefetched. */}
       <a className="button button-primary" href="/api/github/connect">
@@ -66,7 +72,7 @@ async function Connection({ ownerId }: { ownerId: string }) {
   if (result instanceof AppError) {
     if (result.code === "GITHUB_NOT_CONNECTED") return <ConnectPanel />;
     return (
-      <p className="panel problem" role="alert">
+      <p className="sheet problem" role="alert">
         {result.message}
       </p>
     );
@@ -74,8 +80,8 @@ async function Connection({ ownerId }: { ownerId: string }) {
 
   const { repositories, isComplete } = result;
   return (
-    <div className="stack">
-      <div className="toolbar">
+    <div className="stack stack-wide">
+      <div className="page-head">
         <p className="muted">
           Connected as <span className="mono">{login}</span>
         </p>
@@ -89,16 +95,16 @@ async function Connection({ ownerId }: { ownerId: string }) {
         </div>
       </div>
       {repositories.length === 0 ? (
-        <section className="panel">
+        <section className="sheet empty">
           <h2>Nothing to sniff yet</h2>
-          <p className="muted">Choose at least one repository on GitHub. It will appear here when you come back.</p>
+          <p>Choose at least one repository on GitHub. It will appear here when you come back.</p>
         </section>
       ) : (
-        <ul className="case-list">
+        <ul className="repos">
           {repositories.map(({ githubId, fullName, isPrivate }) => (
-            <li key={githubId} className="panel case-row">
-              <span>
-                <span className="mono">{fullName}</span> {isPrivate && <span className="tag">Private</span>}
+            <li key={githubId} className="repo">
+              <span className="wrap">
+                <span className="mono">{fullName}</span> {isPrivate && <span className="stamp stamp-open">Private</span>}
               </span>
               <ActionButton
                 url="/api/investigations"
