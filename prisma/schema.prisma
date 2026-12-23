@@ -1,0 +1,151 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+/// Identity only. Outside Row Level Security because it is read before the owner is known.
+model User {
+  id           String       @id @default(cuid())
+  clerkUserId  String       @unique
+  createdAt    DateTime     @default(now()) @db.Timestamptz(3)
+  repositories Repository[]
+}
+
+// Every model below is private: it carries ownerId, has an RLS policy, and points at its parent with a composite
+// (parentId, ownerId) key so a child can never belong to a different owner than its parent.
+
+model Repository {
+  id             String          @id @default(cuid())
+  ownerId        String
+  owner          User            @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  githubId       String
+  fullName       String
+  defaultBranch  String
+  isPrivate      Boolean
+  createdAt      DateTime        @default(now()) @db.Timestamptz(3)
+  investigations Investigation[]
+
+  @@unique([id, ownerId])
+  @@unique([ownerId, githubId])
+}
+
+enum InvestigationStatus {
+  QUEUED
+  RUNNING
+  SUCCEEDED
+  /// Finished, but some claims were not reviewed (for example, the free AI quota ran out).
+  PARTIAL
+  FAILED
+}
+
+model Investigation {
+  id            String              @id @default(cuid())
+  ownerId       String
+  repositoryId  String
+  repository    Repository          @relation(fields: [repositoryId, ownerId], references: [id, ownerId], onDelete: Cascade)
+  commitSha     String
+  status        InvestigationStatus @default(QUEUED)
+  engineVersion String
+  failureReason String?
+  createdAt     DateTime            @default(now()) @db.Timestamptz(3)
+  finishedAt    DateTime?           @db.Timestamptz(3)
+  claims        Claim[]
+
+  @@unique([id, ownerId])
+  @@index([ownerId, createdAt])
+  @@index([repositoryId, ownerId])
+}
+
+enum ClaimKind {
+  SCRIPT
+  ENV_VAR
+  FILE_PATH
+  API_ROUTE
+  VERSION
+  BEHAVIOR
+}
+
+enum ClaimOutcome {
+  PENDING
+  CONSISTENT
+  CONTRADICTED
+  INCONCLUSIVE
+  NOT_REVIEWED
+}
+
+/// A statement made by the documentation.
+model Claim {
+  id              String        @id @default(cuid())
+  ownerId         String
+  investigationId String
+  investigation   Investigation @relation(fields: [investigationId, ownerId], references: [id, ownerId], onDelete: Cascade)
+  kind            ClaimKind
+  outcome         ClaimOutcome  @default(PENDING)
+  text            String
+  path            String
+  startLine       Int
+  endLine         Int
+  finding         Finding?
+
+  @@unique([id, ownerId])
+  @@index([investigationId, ownerId])
+}
+
+enum Verdict {
+  /// Proved by a deterministic rule.
+  VERIFIED
+  /// AI judgment whose citations were checked. Never upgraded to VERIFIED.
+  LIKELY
+  INCONCLUSIVE
+}
+
+enum Severity {
+  LOW
+  MEDIUM
+  HIGH
+}
+
+model Finding {
+  id          String     @id @default(cuid())
+  ownerId     String
+  claimId     String
+  claim       Claim      @relation(fields: [claimId, ownerId], references: [id, ownerId], onDelete: Cascade)
+  verdict     Verdict
+  severity    Severity
+  title       String
+  explanation String
+  dismissedAt DateTime?  @db.Timestamptz(3)
+  evidence    Evidence[]
+
+  @@unique([id, ownerId])
+  @@unique([claimId, ownerId])
+}
+
+enum EvidenceKind {
+  /// An excerpt that exists in the pinned commit.
+  EXCERPT
+  /// Something was searched for and not found.
+  ABSENCE
+}
+
+model Evidence {
+  id            String       @id @default(cuid())
+  ownerId       String
+  findingId     String
+  finding       Finding      @relation(fields: [findingId, ownerId], references: [id, ownerId], onDelete: Cascade)
+  kind          EvidenceKind
+  path          String?
+  startLine     Int?
+  endLine       Int?
+  excerpt       String?
+  contentHash   String?
+  searchedFor   String?
+  filesSearched Int?
+  filesSkipped  Int?
+
+  @@index([findingId, ownerId])
+}
