@@ -48,6 +48,15 @@ export function SeverityTag({ severity }: { severity: keyof typeof SEVERITY_LABE
   );
 }
 
-/** What the user said. It stands beside the result and never replaces it. */
-export const AnswerTag = ({ answer }: { answer: CaseClaim["answer"] }) =>
-  answer && <span className="badge badge-outline">You: {answer === "DOCS_WRONG" ? "docs are wrong" : "docs are right"}</span>;
+/** What the user said, stamped beside the result. It never replaces it. */
+export function Stamp({ claim: { answer, outcome } }: { claim: CaseClaim }) {
+  if (!answer) return null;
+  const isWrong = answer === "DOCS_WRONG";
+  const text = outcome === "CONTRADICTED" ? (isWrong ? "Needs fixing" : "False alarm") : isWrong ? "Docs are wrong" : "Docs are right";
+  return (
+    <span className="stamp" data-answer={answer}>
+      <span className="visually-hidden">You said: </span>
+      {text}
+    </span>
+  );
+}

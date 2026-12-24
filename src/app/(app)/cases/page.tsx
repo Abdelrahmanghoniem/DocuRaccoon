@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ResultIcon } from "@/components/case/Badges";
+import { LinkPending } from "@/components/LinkPending";
 import { Masthead } from "@/components/Masthead";
 import { summaryOf } from "@/components/case/summary";
 import { requirePageUser } from "@/server/auth/session";
 import { listInvestigations } from "@/server/investigations/case-file";
 import { getScore } from "@/server/investigations/score";
+import { PageTransition } from "@/components/Transitions";
 import { ScorePanel } from "@/components/ScorePanel";
 import { onDay } from "@/dates";
 
@@ -41,35 +43,39 @@ export default async function CasesPage() {
         <div className="actions">
           <Link className="button button-primary" href="/repositories">
             Open a new case
+            <LinkPending />
           </Link>
         </div>
       </Masthead>
-      <div className="page">
-        <ul className="records">
-          {investigations.map((investigation) => {
-            const { label, result, isActive } = summaryOf(investigation);
-            const { id, repository, commitSha, createdAt } = investigation;
-            return (
-              <li key={id} className="record record-link">
-                <div className="record-main">
-                  <Link className="record-name" href={`/cases/${id}`}>
-                    {repository.fullName}
-                  </Link>
-                  <p className="muted">
-                    Commit <span className="mono">{commitSha.slice(0, 7)}</span>, opened{" "}
-                    <time dateTime={createdAt.toISOString()}>{onDay(createdAt)}</time>
-                  </p>
-                </div>
-                <span className="record-result" data-result={result} data-active={isActive || undefined}>
-                  {result && <ResultIcon result={result} />}
-                  {label}
-                </span>
-              </li>
-            );
-          })}
-        </ul>
-        <ScorePanel score={score} />
-      </div>
+      <PageTransition>
+        <div className="page">
+          <ul className="records">
+            {investigations.map((investigation) => {
+              const { label, result, isActive } = summaryOf(investigation);
+              const { id, repository, commitSha, createdAt } = investigation;
+              return (
+                <li key={id} className="record record-link">
+                  <div className="record-main">
+                    <Link className="record-name" href={`/cases/${id}`}>
+                      {repository.fullName}
+                      <LinkPending />
+                    </Link>
+                    <p className="muted">
+                      Commit <span className="mono">{commitSha.slice(0, 7)}</span>, opened{" "}
+                      <time dateTime={createdAt.toISOString()}>{onDay(createdAt)}</time>
+                    </p>
+                  </div>
+                  <span className="record-result" data-result={result} data-active={isActive || undefined}>
+                    {result && <ResultIcon result={result} />}
+                    {label}
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+          <ScorePanel score={score} />
+        </div>
+      </PageTransition>
     </>
   );
 }

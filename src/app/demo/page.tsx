@@ -4,6 +4,8 @@ import { readQuery, selectClaims, outcomeOf, type Outcome } from "@/case/filter"
 import { CaseExplorer } from "@/components/case/CaseExplorer";
 import { Coverage } from "@/components/case/Coverage";
 import { Masthead } from "@/components/Masthead";
+import { LinkPending } from "@/components/LinkPending";
+import { PageTransition } from "@/components/Transitions";
 import { Topbar } from "@/components/Topbar";
 import { DEMO_CASE, DEMO_SOURCE } from "@/demo/case";
 
@@ -53,24 +55,27 @@ export default async function DemoPage({ searchParams }: { searchParams: Promise
           <p className="muted">A made-up shop with a README that lies. The findings are real, and no AI took part.</p>
           <div className="actions">
             <Link className="button" href="/demo/review">
-              One at a time
+              Review one by one
+              <LinkPending />
             </Link>
           </div>
         </Masthead>
-        <div className="page">
-          <CaseExplorer
-            path="/demo"
-            source={DEMO_SOURCE}
-            totals={TOTALS}
-            view={view}
-            filter={filter}
-            result={{ claims, page: 1, pages: 1, total: claims.length }}
-            unanswered={TOTALS.contradicted}
-            isPractice
-            initialClaim={typeof query.claim === "string" ? query.claim : undefined}
-          />
-          <Coverage claims={DEMO_CASE.claims.length} docsRead={DEMO_CASE.docsRead} filesRead={DEMO_CASE.filesRead} filesSkipped={DEMO_CASE.filesSkipped} />
-        </div>
+        <PageTransition>
+          <div className="page">
+            <CaseExplorer
+              path="/demo"
+              source={DEMO_SOURCE}
+              totals={TOTALS}
+              view={view}
+              filter={filter}
+              result={{ claims, page: 1, pages: 1, total: claims.length }}
+              unanswered={TOTALS.contradicted}
+              isPractice
+              initialClaim={typeof query.claim === "string" ? query.claim : undefined}
+            />
+            <Coverage claims={DEMO_CASE.claims.length} docsRead={DEMO_CASE.docsRead} filesRead={DEMO_CASE.filesRead} filesSkipped={DEMO_CASE.filesSkipped} />
+          </div>
+        </PageTransition>
       </main>
     </>
   );

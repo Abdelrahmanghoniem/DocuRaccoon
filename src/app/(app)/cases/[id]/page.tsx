@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { ViewTransition } from "react";
 import { notFound } from "next/navigation";
 import { readQuery, type Outcome, type Totals } from "@/case/filter";
 import { ActionButton } from "@/components/ActionButton";
@@ -8,7 +9,9 @@ import { Coverage } from "@/components/case/Coverage";
 import { Follow } from "@/components/case/Follow";
 import { RunView } from "@/components/case/RunView";
 import { verdictOn } from "@/components/case/summary";
+import { LinkPending } from "@/components/LinkPending";
 import { Masthead } from "@/components/Masthead";
+import { PageTransition } from "@/components/Transitions";
 import { reactionTo } from "@/components/raccoon/mood";
 import { onDay } from "@/dates";
 import { groq } from "@/server/ai/groq";
@@ -75,7 +78,8 @@ export default async function CasePage({ params, searchParams }: Props) {
           <div className="actions" key={id}>
             {hasResults && unanswered + toFix > 0 && (
               <Link className="button" href={`/cases/${id}/review`}>
-                {unanswered > 0 ? "One at a time" : "Open your fix list"}
+                {unanswered > 0 ? "Review one by one" : "Open your fix list"}
+                <LinkPending />
               </Link>
             )}
             {hasResults && !isRunning && (
@@ -99,14 +103,24 @@ export default async function CasePage({ params, searchParams }: Props) {
           </div>
         )}
       </Masthead>
-      <div className="page">
-        {isRunning && hasResults && <Follow id={id} hasResults readsProse={!proseSkipped(repository.isPrivate)} />}
-        {hasResults ? (
-          <Results ownerId={user.id} investigation={investigation} totals={totals} query={await searchParams} />
-        ) : (
-          <RunView id={id} run={investigation.run} openedAt={createdAt.toISOString()} />
-        )}
-      </div>
+      <PageTransition key={id}>
+        <div className="page">
+          {isRunning && hasResults && <Follow id={id} hasResults readsProse={!proseSkipped(repository.isPrivate)} />}
+          {hasResults ? (
+            <ViewTransition key="results" enter="reveal" default="none">
+              <div className="results">
+                <Results ownerId={user.id} investigation={investigation} totals={totals} query={await searchParams} />
+              </div>
+            </ViewTransition>
+          ) : (
+            <ViewTransition key="run" exit="reveal" default="none">
+              <div>
+                <RunView id={id} run={investigation.run} openedAt={createdAt.toISOString()} />
+              </div>
+            </ViewTransition>
+          )}
+        </div>
+      </PageTransition>
     </>
   );
 }

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { PageTransition } from "@/components/Transitions";
 import { ReviewFlow } from "@/components/review/ReviewFlow";
 import { requirePageUser } from "@/server/auth/session";
 import { AppError } from "@/server/errors";
@@ -18,10 +19,12 @@ export default async function ReviewPage({ params }: { params: Promise<{ id: str
   if (!hasResults) notFound();
   const claims = await listToReview(user.id, id);
   return (
-    <div className="page" data-scene="dawn">
-      <p className="muted">{repository.fullName}</p>
-      {claims.length === REVIEW_LIMIT && <p className="notice">This shows the first {REVIEW_LIMIT}. Open the review again for the rest.</p>}
-      <ReviewFlow claims={claims} source={{ fullName: repository.fullName, commitSha }} backTo={`/cases/${id}`} />
-    </div>
+    <PageTransition>
+      <div className="page" data-scene="dawn">
+        <p className="muted">{repository.fullName}</p>
+        {claims.length === REVIEW_LIMIT && <p className="notice">This shows the first {REVIEW_LIMIT}. Open the review again for the rest.</p>}
+        <ReviewFlow claims={claims} source={{ fullName: repository.fullName, commitSha }} backTo={`/cases/${id}`} />
+      </div>
+    </PageTransition>
   );
 }

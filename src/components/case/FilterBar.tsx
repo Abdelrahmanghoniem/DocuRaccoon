@@ -33,6 +33,9 @@ export function FilterBar({ path, view, filter }: Props) {
   return (
     <form role="search" className="filters" aria-label="Findings" aria-busy={isPending} onSubmit={(event) => event.preventDefault()}>
       <button type="button" className="button button-text filters-toggle" aria-expanded={isOpen} aria-controls="more-filters" onClick={() => setIsOpen(!isOpen)}>
+        <svg viewBox="0 0 16 16" aria-hidden="true">
+          <path d="M11 11l3.5 3.5M12.5 7a5.5 5.5 0 1 1-11 0 5.5 5.5 0 0 1 11 0Z" />
+        </svg>
         Search and filter{active > 0 && ` (${active})`}
       </button>
       <div className="filters-more" id="more-filters" hidden={!isOpen}>

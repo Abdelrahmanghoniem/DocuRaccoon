@@ -4,7 +4,7 @@ import type { CaseClaim, CaseEvidence } from "@/case/claim";
 import { highlight, numberedLines } from "@/case/highlight";
 import { count } from "@/count";
 import { lineLabel, sourceUrl } from "@/server/investigations/source-url";
-import { AnswerTag, ResultBadge, SeverityTag, VerificationBadge } from "./Badges";
+import { ResultBadge, SeverityTag, Stamp, VerificationBadge } from "./Badges";
 
 export interface Source {
   fullName: string;
@@ -36,7 +36,6 @@ export function EvidenceView({ claim, source, children }: Props) {
           {/* An opinion must not pass for proof. That a rule proved something can wait in the details. */}
           {by === "ai" && <VerificationBadge by={by} />}
           {finding && result === "contradicted" && <SeverityTag severity={finding.severity} />}
-          <AnswerTag answer={claim.answer} />
         </p>
         {/* Without a finding, the title is the line of the docs that stands right below. */}
         <h3 className={finding ? undefined : "visually-hidden"}>{titleOf(claim)}</h3>
@@ -67,7 +66,7 @@ export function Comparison({ claim, source }: { claim: CaseClaim; source: Source
       <div className="versus" data-result={result}>
         <section className="side side-docs">
           <p className="side-title">
-            Your docs say
+            Your docs say <Stamp claim={claim} />
           </p>
           <Excerpt source={source} {...claim} about={finding?.title} />
         </section>

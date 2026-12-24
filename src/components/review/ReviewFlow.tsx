@@ -10,10 +10,12 @@ import { PLAIN } from "@/case/plain";
 import { scoreOf } from "@/case/score";
 import { SeverityTag, VerificationBadge } from "@/components/case/Badges";
 import { Comparison, titleOf, type Source } from "@/components/case/EvidenceView";
+import { LinkPending } from "@/components/LinkPending";
 import { count } from "@/count";
 import { lineLabel, sourceUrl } from "@/server/investigations/source-url";
 import { ABOUT_A_MISTAKE } from "./AnswerPicker";
 import { saveAnswer } from "./save-answer";
+import { showStamp } from "./stamp";
 
 type Answer = NonNullable<CaseClaim["answer"]>;
 
@@ -34,11 +36,13 @@ export function ReviewFlow({ claims: loaded, source, backTo, isPractice = false 
   const [claims, setClaims] = useState(loaded);
   const [queue, setQueue] = useState(() => idsOf(loaded.filter(isOpen)));
   const [position, setPosition] = useState(0);
+  const [isBack, setIsBack] = useState(false);
   const [isBusy, setIsBusy] = useState(false);
   const [problem, setProblem] = useState<string>();
   const top = useRef<HTMLHeadingElement>(null);
 
   function goTo(next: number) {
+    setIsBack(next < position);
     setPosition(next);
     setProblem(undefined);
     // After the next one is on the page: read it from its title, not from where the last one was left.
@@ -60,9 +64,13 @@ export function ReviewFlow({ claims: loaded, source, backTo, isPractice = false 
   async function answer(value: Answer) {
     setIsBusy(true);
     const failure = isPractice ? undefined : await saveAnswer(claim!.id, value);
-    setIsBusy(false);
-    if (failure) return setProblem(failure);
+    if (failure) {
+      setIsBusy(false);
+      return setProblem(failure);
+    }
     setClaims((all) => all.map((item) => (item.id === claim!.id ? { ...item, answer: value } : item)));
+    await showStamp();
+    setIsBusy(false);
     goTo(position + 1);
   }
 
@@ -74,9 +82,12 @@ export function ReviewFlow({ claims: loaded, source, backTo, isPractice = false 
           {position + 1} of {queue.length}
         </p>
         <progress value={position} max={queue.length} aria-label="Reviewed" />
-        <Link href={backTo}>Stop here</Link>
+        <Link href={backTo}>
+          Stop here
+          <LinkPending />
+        </Link>
       </div>
-      <article className="review-card" key={claim.id}>
+      <article className="review-card" key={claim.id} data-back={isBack || undefined} data-stamping={isBusy || undefined}>
         <header>
           <p className="badges">
             {verificationOf(claim) === "ai" && <VerificationBadge by="ai" />}
@@ -203,6 +214,7 @@ function Done({ claims, source, backTo, isPractice, titleRef, onStart }: DonePro
         )}
         <Link className={open.length > 0 ? "button" : "button button-primary"} href={backTo}>
           Back to all findings
+          <LinkPending />
         </Link>
         {contradictions.length > open.length && (
           <button type="button" className="button button-text" onClick={() => onStart(idsOf(contradictions))}>

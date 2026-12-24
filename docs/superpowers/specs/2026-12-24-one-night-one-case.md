@@ -49,6 +49,20 @@ and the page says so.
 - From 64rem the evidence stands beside the list. Below that it opens under its row.
 - Opening a finding changes the address without a request, so it can be linked to.
 
+## Motion
+
+Motion says what happened, and never delays reading.
+
+- Pages, tabs and rows use the browser's view transitions through React. A browser without them swaps at once.
+- The colors of the hour are registered properties, so dusk, night and dawn fade into each other. Results arriving turn
+  night into dawn on the same page.
+- An answer is stamped beside the docs for 0.6 seconds, then the next finding is laid out. Choosing another finding
+  meanwhile wins.
+- A refresh of a running case moves nothing unless rows come or go.
+- A thin line below the top bar answers a click when the server takes longer than a moment. There is no `loading.tsx`,
+  because it would send "200 OK" before a page can answer "not found".
+- With reduced motion, everything ends where it would, without moving.
+
 ## The raccoon
 
 It stands on the ledge below a page's heading and never covers content. Its moods are still facts the server reported.

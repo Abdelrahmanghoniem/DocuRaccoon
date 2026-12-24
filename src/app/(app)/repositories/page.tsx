@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
+import { Suspense, ViewTransition } from "react";
 import { ActionButton } from "@/components/ActionButton";
 import { summaryOf } from "@/components/case/summary";
 import { Masthead } from "@/components/Masthead";
+import { PageTransition } from "@/components/Transitions";
 import { RepositoryList } from "@/components/RepositoryList";
 import { requirePageUser } from "@/server/auth/session";
 import { AppError } from "@/server/errors";
@@ -22,20 +23,24 @@ export default async function RepositoriesPage({ searchParams }: { searchParams:
         <h1>Repositories</h1>
         <p>Choose one to investigate. DocuRaccoon reads the newest commit of its default branch.</p>
       </Masthead>
-      <div className="page">
-        {problem === "connect" && (
-          <p className="notice notice-problem" role="alert">
-            GitHub was not connected. Nothing was saved. Try again.
-          </p>
-        )}
-        {isGitHubConfigured() ? (
-          <Suspense fallback={<Waiting />}>
-            <Connection ownerId={user.id} />
-          </Suspense>
-        ) : (
-          <NotConfigured />
-        )}
-      </div>
+      <PageTransition>
+        <div className="page">
+          {problem === "connect" && (
+            <p className="notice notice-problem" role="alert">
+              GitHub was not connected. Nothing was saved. Try again.
+            </p>
+          )}
+          {isGitHubConfigured() ? (
+            <Suspense fallback={<Waiting />}>
+              <ViewTransition enter="reveal" default="none">
+                <Connection ownerId={user.id} />
+              </ViewTransition>
+            </Suspense>
+          ) : (
+            <NotConfigured />
+          )}
+        </div>
+      </PageTransition>
     </>
   );
 }

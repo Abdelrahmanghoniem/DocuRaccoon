@@ -2,6 +2,79 @@
  * One night, one case. The whole site is dark; the hour changes with the work: dusk to arrive, night to investigate,
  * dawn to read the results. An hour sets the colors below and nothing else, so every part looks the same in all three.
  */
+/* Registered as colors, so one hour can fade into the next. */
+@property --bg {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #0f1615;
+}
+
+@property --bar {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #0b1211;
+}
+
+@property --surface {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #17211f;
+}
+
+@property --raised {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #1f2c29;
+}
+
+@property --line {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #2c3c38;
+}
+
+@property --control {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #6c847c;
+}
+
+@property --muted {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #abbab3;
+}
+
+@property --sky-1 {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #0b1211;
+}
+
+@property --sky-2 {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #12232a;
+}
+
+@property --sky-3 {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #1d3a42;
+}
+
+@property --city-far {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #16292f;
+}
+
+@property --city-near {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #0f1b1e;
+}
+
 :root {
   color-scheme: dark;
 
@@ -35,6 +108,11 @@
   --radius: 6px;
   --bar-height: 60px;
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --quick: 160ms;
+
+  interpolate-size: allow-keywords;
+  transition-duration: 700ms;
+  transition-property: --bg, --bar, --surface, --raised, --line, --control, --muted, --sky-1, --sky-2, --sky-3, --city-far, --city-near;
 }
 
 :root:has([data-scene="dusk"]) {
@@ -198,6 +276,11 @@ code,
 
 /* Frame -------------------------------------------------------------------- */
 
+/* Something that slides in must not make the page scroll sideways. */
+main {
+  overflow-x: clip;
+}
+
 .topbar-inner,
 .masthead-inner,
 .hero-inner,
@@ -213,6 +296,44 @@ code,
   top: 0;
   border-bottom: 1px solid var(--line);
   background: var(--bar);
+  view-transition-name: topbar;
+}
+
+/* From the click on a link until the server has answered. Quick answers never show it. */
+.link-pending {
+  position: fixed;
+  z-index: 10;
+  top: var(--bar-height);
+  right: 0;
+  left: 0;
+  height: 2px;
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.link-pending[data-pending] {
+  opacity: 1;
+  transition: opacity 120ms 150ms;
+}
+
+.link-pending[data-pending]::before {
+  display: block;
+  width: 35%;
+  height: 100%;
+  background: linear-gradient(90deg, transparent, var(--brass-bright), transparent);
+  animation: pass 1.1s linear infinite;
+  content: "";
+}
+
+@keyframes pass {
+  from {
+    translate: -100%;
+  }
+
+  to {
+    translate: 300vw;
+  }
 }
 
 .topbar-inner {
@@ -243,12 +364,25 @@ code,
 }
 
 .nav a {
+  position: relative;
   display: inline-flex;
   align-items: center;
   padding-inline: 0.75rem;
-  box-shadow: inset 0 0 0 transparent;
   color: var(--muted);
   text-decoration: none;
+  transition: color var(--quick);
+}
+
+.nav a::after {
+  position: absolute;
+  right: 0.75rem;
+  bottom: 0;
+  left: 0.75rem;
+  height: 2px;
+  background: var(--brass);
+  content: "";
+  scale: 0 1;
+  transition: scale 260ms var(--ease);
 }
 
 .nav a:hover {
@@ -256,8 +390,11 @@ code,
 }
 
 .nav a[aria-current] {
-  box-shadow: inset 0 -2px 0 var(--brass);
   color: var(--ink);
+}
+
+.nav a[aria-current]::after {
+  scale: 1;
 }
 
 .page {
@@ -330,6 +467,16 @@ code,
 .sky-lit {
   fill: var(--brass);
   opacity: 0.55;
+  transition: opacity 1.2s;
+}
+
+/* Words stand on a calm patch of sky, not on rooftops. */
+.masthead .sky::after {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, var(--sky-1) 15%, transparent 65%);
+  content: "";
+  opacity: 0.82;
 }
 
 /* At dawn the lights go out. */
@@ -564,11 +711,31 @@ code,
   line-height: 1.25;
   text-decoration: none;
   cursor: pointer;
-  transition: background-color 140ms;
+  transition:
+    background-color var(--quick),
+    border-color var(--quick),
+    color var(--quick),
+    opacity var(--quick),
+    translate var(--quick) var(--ease),
+    box-shadow var(--quick);
+}
+
+.button:not(.button-text) {
+  box-shadow: 0 1px 2px #0005;
+}
+
+.button:active:not(:disabled) {
+  translate: 0 1px;
+  box-shadow: none;
 }
 
 .button:hover {
+  border-color: var(--muted);
   background: var(--raised);
+}
+
+.button-text:hover {
+  border-color: transparent;
 }
 
 .button:disabled {
@@ -611,6 +778,21 @@ code,
   background: var(--code);
   color: var(--ink);
   font: inherit;
+  transition: border-color var(--quick);
+}
+
+.input:hover {
+  border-color: var(--muted);
+}
+
+/* The browser's own arrow looks different everywhere. */
+select.input {
+  padding-right: 2.2rem;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%23b3c0cb' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.5 4.5 6 8l3.5-3.5'/%3E%3C/svg%3E");
+  background-position: right 0.75rem center;
+  background-repeat: no-repeat;
+  background-size: 0.75rem;
+  appearance: none;
 }
 
 .input::placeholder {
@@ -779,18 +961,32 @@ code,
 }
 
 .tab {
+  position: relative;
+  isolation: isolate;
   display: inline-flex;
   align-items: center;
   gap: 0.45rem;
   min-height: 40px;
   padding: 0.3rem 0.9rem;
-  border: 1px solid transparent;
   border-radius: 20px;
   color: var(--muted);
   text-decoration: none;
+  transition:
+    color var(--quick),
+    background-color var(--quick);
+}
+
+.tab-pill {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border: 1px solid var(--control);
+  border-radius: 20px;
+  background: color-mix(in srgb, var(--ink) 9%, transparent);
 }
 
 .tab strong {
+  animation: arrive 260ms var(--ease);
   color: var(--ink);
   font-variant-numeric: tabular-nums;
 }
@@ -800,8 +996,7 @@ code,
 }
 
 .tab[aria-current] {
-  border-color: var(--control);
-  background: var(--raised);
+  background: none;
   color: var(--ink);
 }
 
@@ -816,6 +1011,29 @@ code,
   align-items: center;
   gap: 0.6rem 1rem;
   width: 100%;
+}
+
+.filters-more:not([hidden]) {
+  animation: arrive 220ms var(--ease);
+}
+
+.filters-toggle {
+  gap: 0.5rem;
+  color: var(--muted);
+}
+
+.filters-toggle:hover,
+.filters-toggle[aria-expanded="true"] {
+  color: var(--ink);
+}
+
+.filters-toggle svg {
+  width: 1rem;
+  height: 1rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-width: 1.6;
 }
 
 .filters-more[hidden] {
@@ -857,6 +1075,19 @@ code,
 
 .checked ::-moz-progress-bar {
   background: var(--brass);
+  transition: inline-size 0.4s var(--ease);
+}
+
+.checked[data-done] {
+  color: var(--green);
+}
+
+.checked[data-done] ::-webkit-progress-value {
+  background: var(--green);
+}
+
+.checked[data-done] ::-moz-progress-bar {
+  background: var(--green);
 }
 
 .choice {
@@ -869,7 +1100,7 @@ code,
 
 .choice .input {
   width: auto;
-  background: var(--surface);
+  background-color: var(--surface);
 }
 
 .list {
@@ -880,7 +1111,9 @@ code,
 }
 
 .rows {
-  overflow: hidden;
+  overflow: clip;
+  /* The page scrolls to the opened row itself. */
+  overflow-anchor: none;
   border: 1px solid var(--line);
   border-radius: 10px;
   background: var(--surface);
@@ -891,6 +1124,8 @@ code,
 }
 
 .row-button {
+  position: relative;
+  scroll-margin-top: calc(var(--bar-height) + 0.5rem);
   display: flex;
   align-items: center;
   gap: 0.7rem;
@@ -903,6 +1138,23 @@ code,
   font: inherit;
   text-align: left;
   cursor: pointer;
+  transition: background-color var(--quick);
+}
+
+.row-button::before {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 3px;
+  background: var(--result);
+  content: "";
+  scale: 1 0;
+  transition: scale 240ms var(--ease);
+}
+
+.row-button:hover {
+  background: color-mix(in srgb, var(--raised) 55%, transparent);
 }
 
 .row-button .result-icon,
@@ -911,17 +1163,24 @@ code,
 }
 
 .row-check {
-  display: grid;
   width: 1rem;
   height: 1rem;
-  place-items: center;
-  color: var(--brass-bright);
-  font-weight: 600;
-  line-height: 1;
+  fill: none;
+  stroke: var(--brass-bright);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2.2;
 }
 
-.row-check::before {
-  content: "✓";
+.row-check path {
+  stroke-dasharray: 1;
+  animation: draw 300ms var(--ease) backwards;
+}
+
+@keyframes draw {
+  from {
+    stroke-dashoffset: 1;
+  }
 }
 
 /* The bars say it here, and the word is in the evidence. Screen readers get it in both places. */
@@ -948,6 +1207,7 @@ code,
   overflow-wrap: anywhere;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
+  transition: color var(--quick);
 }
 
 .row-title.mono {
@@ -960,6 +1220,20 @@ code,
 
 .row-evidence {
   padding: 0.75rem 1rem 1.25rem;
+  overflow: clip;
+  animation: unfold 280ms var(--ease);
+}
+
+@keyframes unfold {
+  from {
+    height: 0;
+    padding-block: 0;
+    opacity: 0;
+  }
+
+  to {
+    height: auto;
+  }
 }
 
 /* The row right above already says these. */
@@ -986,19 +1260,25 @@ code,
 
   .row-button[data-shown] {
     background: var(--raised);
-    box-shadow: inset 3px 0 0 var(--result);
+  }
+
+  .row-button[data-shown]::before {
+    scale: 1;
   }
 
   .split-evidence {
     position: sticky;
     top: calc(var(--bar-height) + 1rem);
     display: block;
+    /* A steady height, so the page does not jump from one finding to the next. */
+    min-height: min(28rem, 100dvh - var(--bar-height) - 2rem);
     max-height: calc(100dvh - var(--bar-height) - 2rem);
     padding: 1.5rem;
     overflow: auto;
     border: 1px solid var(--line);
     border-radius: 10px;
     background: var(--surface);
+    box-shadow: 0 16px 36px -24px #000c;
   }
 }
 
@@ -1028,6 +1308,46 @@ code,
   line-height: 1.5;
 }
 
+/* The evidence is laid out: the note from the left, the code from the right, then the string between them. */
+.evidence-head,
+.evidence > .answer,
+.evidence > .more {
+  animation: arrive 260ms var(--ease) backwards;
+}
+
+.evidence .side {
+  animation: lay 340ms var(--ease) 40ms backwards;
+}
+
+.evidence .side:first-child {
+  --from: -18px;
+}
+
+.evidence > .answer {
+  animation-delay: 110ms;
+}
+
+.evidence > .more {
+  animation-delay: 150ms;
+}
+
+@keyframes lay {
+  from {
+    opacity: 0;
+    translate: var(--from, 18px);
+  }
+}
+
+@keyframes tie {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+
+  to {
+    clip-path: inset(0);
+  }
+}
+
 .versus-frame {
   container-type: inline-size;
 }
@@ -1047,7 +1367,38 @@ code,
 }
 
 .side-title {
+  position: relative;
+  max-width: none;
   font-weight: 600;
+}
+
+/* Beside the evidence and never on it. */
+.stamp {
+  position: absolute;
+  right: 0.25rem;
+  bottom: -0.1rem;
+  padding: 0.05rem 0.6rem;
+  border: 2px solid currentColor;
+  border-radius: 5px;
+  background: var(--surface);
+  color: var(--red);
+  font-size: 0.86rem;
+  rotate: -4deg;
+}
+
+.stamp[data-answer="DOCS_RIGHT"] {
+  color: var(--green);
+}
+
+[data-stamping] .stamp {
+  animation: stamp 260ms cubic-bezier(0.3, 1.5, 0.5, 1) backwards;
+}
+
+@keyframes stamp {
+  from {
+    opacity: 0;
+    scale: 1.9;
+  }
 }
 
 /* A note pinned to the board. The code stays a dark screen, so the two sides cannot be mixed up. */
@@ -1195,6 +1546,7 @@ mark {
       radial-gradient(circle at calc(100% - 4.5px) 50%, var(--string) 4px, transparent 4.6px),
       linear-gradient(var(--string), var(--string)) 50% / 100% 2px no-repeat;
     content: "";
+    animation: tie 320ms ease-out 280ms backwards;
   }
 }
 
@@ -1223,6 +1575,57 @@ mark {
   gap: 0.6rem 1.25rem;
 }
 
+.more summary,
+.coverage summary {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  list-style: none;
+  transition: color var(--quick);
+}
+
+.more summary::-webkit-details-marker,
+.coverage summary::-webkit-details-marker {
+  display: none;
+}
+
+.more summary:hover {
+  color: var(--ink);
+}
+
+.more summary::before,
+.coverage summary::before {
+  width: 0.42rem;
+  height: 0.42rem;
+  margin-inline: 0.1rem 0.15rem;
+  border: solid currentColor;
+  border-width: 0 1.6px 1.6px 0;
+  content: "";
+  rotate: -45deg;
+  transition: rotate 200ms var(--ease);
+}
+
+[open] > summary::before {
+  rotate: 45deg;
+}
+
+.more::details-content,
+.coverage details::details-content {
+  height: 0;
+  overflow: clip;
+  opacity: 0;
+  transition:
+    height 260ms var(--ease),
+    opacity 200ms,
+    content-visibility 260ms allow-discrete;
+}
+
+.more[open]::details-content,
+.coverage details[open]::details-content {
+  height: auto;
+  opacity: 1;
+}
+
 .more {
   color: var(--muted);
   font-size: 0.95rem;
@@ -1248,6 +1651,10 @@ mark {
   border-color: var(--ink);
   background: var(--ink);
   color: var(--bar);
+}
+
+.button[aria-pressed="true"]:disabled {
+  opacity: 1;
 }
 
 .coverage {
@@ -1302,6 +1709,10 @@ mark {
   max-width: 60rem;
 }
 
+.page:has(> .review) {
+  width: min(100% - 2rem, 60rem);
+}
+
 .review-progress {
   display: flex;
   align-items: center;
@@ -1315,7 +1726,6 @@ mark {
   border: 0;
   border-radius: 4px;
   background: var(--raised);
-  accent-color: var(--ink);
   appearance: none;
 }
 
@@ -1324,11 +1734,13 @@ mark {
 }
 
 .review-progress ::-webkit-progress-value {
-  background: var(--ink);
+  background: var(--brass);
+  transition: inline-size 0.4s var(--ease);
 }
 
 .review-progress ::-moz-progress-bar {
-  background: var(--ink);
+  background: var(--brass);
+  transition: inline-size 0.4s var(--ease);
 }
 
 .review-card,
@@ -1340,6 +1752,28 @@ mark {
 
 .review-card > header {
   gap: 0.7rem;
+}
+
+.review-card {
+  --from: 36px;
+
+  animation: lay 340ms var(--ease);
+}
+
+.review-card[data-back] {
+  --from: -36px;
+}
+
+.review-done {
+  animation: arrive 340ms var(--ease);
+}
+
+.review-done > header img {
+  animation: stamp 420ms cubic-bezier(0.3, 1.5, 0.5, 1) 80ms backwards;
+}
+
+.review-card .stamp {
+  background: var(--bg);
 }
 
 .review h1 {
@@ -1505,7 +1939,14 @@ mark {
   animation: breathe 1.8s ease-in-out infinite;
 }
 
+.results {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.5rem;
+}
+
 .still-reading {
+  animation: arrive 340ms var(--ease);
   display: flex;
   align-items: center;
   gap: 0.7rem;
@@ -1601,6 +2042,10 @@ mark {
   position: absolute;
   inset: 0;
   content: "";
+}
+
+.record {
+  transition: background-color var(--quick);
 }
 
 .record-link:hover {
@@ -2003,12 +2448,87 @@ mark {
   }
 }
 
+/* From one page or list to another ------------------------------------------ */
+
+/* Clicks reach the page while something still moves. */
+::view-transition {
+  pointer-events: none;
+}
+
+::view-transition-group(topbar) {
+  z-index: 10;
+}
+
+::view-transition-old(topbar) {
+  display: none;
+}
+
+::view-transition-new(topbar) {
+  animation: none;
+}
+
+::view-transition-group(*) {
+  animation-duration: 300ms;
+  animation-timing-function: var(--ease);
+}
+
+/* What leaves goes quickly, what comes takes its time. */
+::view-transition-old(.page),
+::view-transition-old(.list),
+::view-transition-old(.reveal),
+::view-transition-old(.row-out) {
+  animation: leave 130ms ease-in both;
+}
+
+::view-transition-new(.page),
+::view-transition-new(.list),
+::view-transition-new(.reveal),
+::view-transition-new(.row-in) {
+  animation: rise 320ms var(--ease) 90ms both;
+}
+
+::view-transition-new(.reveal) {
+  --rise: 28px;
+
+  animation-duration: 520ms;
+}
+
+::view-transition-new(.list) {
+  --rise: 6px;
+}
+
+@keyframes leave {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    translate: 0 var(--rise, 14px);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation-delay: 0s !important;
+    animation-duration: 1ms !important;
+  }
+
   *,
   *::before,
   *::after {
+    animation-delay: 0s !important;
     animation-duration: 1ms !important;
     animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+  }
+
+  /* On its own, because a browser that does not know it would skip the whole rule above. */
+  *::details-content {
     transition-duration: 1ms !important;
   }
 }
