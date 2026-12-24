@@ -1,12 +1,13 @@
 import { mdastFrom } from "./markdown";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { DELETE as restore, POST as dismiss } from "@/app/api/findings/[id]/dismissal/route";
+import { DELETE as takeBack, PUT as putAnswer } from "@/app/api/claims/[id]/answer/route";
 import { GET as report } from "@/app/api/investigations/[id]/report/route";
 import { selectClaims, type Filter, type View } from "@/case/filter";
 import { db } from "@/server/db/client";
 import { withOwner } from "@/server/db/owner";
 import { encrypt } from "@/server/encryption";
-import { getInvestigation, getReport, listClaims, listInvestigations } from "@/server/investigations/case-file";
+import { getInvestigation, getReport, listClaims, listInvestigations, listToReview } from "@/server/investigations/case-file";
+import { getScore } from "@/server/investigations/score";
 import { openInvestigation } from "@/server/investigations/service";
 import { advanceInvestigation } from "@/server/jobs/advance";
 import { createUser } from "./fixtures";
@@ -128,24 +129,29 @@ describe("searching", () => {
   });
 });
 
-describe("dismissing", () => {
+const say = (answer: unknown, claimId: string) =>
+  putAnswer(new Request("http://localhost/", { method: "PUT", body: JSON.stringify({ answer }) }), on(claimId));
+const dismiss = (claimId: string) => say("DOCS_RIGHT", claimId);
+const restore = (claimId: string) => takeBack(request, on(claimId));
+
+describe("calling a finding a false alarm", () => {
   it("hides a finding everywhere, twice without complaint, and can be undone", async () => {
     const id = await run();
     const before = (await getInvestigation(user.id, id)).counts;
-    const { finding } = (await biuld(id))!;
-    for (let i = 0; i < 2; i++) expect((await dismiss(request, on(finding.id))).status).toBe(204);
+    const { claim } = (await biuld(id))!;
+    for (let i = 0; i < 2; i++) expect((await dismiss(claim.id)).status).toBe(204);
     expect((await getInvestigation(user.id, id)).counts).toMatchObject({ contradicted: before.contradicted - 1, dismissed: 1 });
     expect((await listInvestigations(user.id))[0]).toMatchObject({ contradicted: before.contradicted - 1 });
     expect(await biuld(id)).toBeUndefined();
     expect(await inView(id, "contradicted")).toHaveLength(before.contradicted - 1);
     expect(await inView(id, "dismissed")).toHaveLength(1);
-    for (let i = 0; i < 2; i++) expect((await restore(request, on(finding.id))).status).toBe(204);
+    for (let i = 0; i < 2; i++) expect((await restore(claim.id)).status).toBe(204);
     expect((await getInvestigation(user.id, id)).counts).toEqual(before);
   });
 
   it("lasts for later cases, even when the text moved or was gone for a while", async () => {
     const readme = github.files["README.md"]!;
-    await dismiss(request, on((await biuld(await run()))!.finding.id));
+    await dismiss((await biuld(await run()))!.claim.id);
     github.files["README.md"] = "# Notes\n";
     await run();
     github.files["README.md"] = `# Notes\n\nHello.\n${readme.slice(7)}`;
@@ -156,13 +162,13 @@ describe("dismissing", () => {
 
   it("ends when the problem changes or was restored", async () => {
     const first = await run();
-    const { finding } = (await biuld(first))!;
-    await dismiss(request, on(finding.id));
+    const { claim } = (await biuld(first))!;
+    await dismiss(claim.id);
     github.files["package.json"] = '{ "scripts": { "test": "vitest", "build": "tsc" } }';
     expect(await biuld(await run())).toBeDefined(); // The explanation now names a similar script.
 
     github.files["package.json"] = '{ "scripts": { "test": "vitest" } }';
-    await restore(request, on(finding.id));
+    await restore(claim.id);
     expect(await biuld(await run())).toBeDefined();
   });
 
@@ -184,7 +190,7 @@ describe("dismissing", () => {
       await advanceInvestigation(user.id, id, Date.now() + 60_000);
       return getReport(user.id, id);
     };
-    await dismiss(request, on((await runWithAi()).contradictions[0]!.finding.id));
+    await dismiss((await runWithAi()).contradictions[0]!.claim.id);
 
     words = "Second wording.";
     github.files["src/session.ts"] = `// A new first line changes what the AI is shown.\n${code}`;
@@ -196,16 +202,54 @@ describe("dismissing", () => {
     github.files["src/session.ts"] = code.replace("2 * 60", "3 * 60");
     expect((await runWithAi()).aiCounts).toMatchObject({ contradicted: 1, dismissed: 0 });
   });
+});
 
-  it("is only for contradictions", async () => {
+describe("answering", () => {
+  const consistentClaim = async (id: string) => (await listClaims(user.id, id, "consistent", 1)).claims[0]!;
+
+  it("keeps a confirmed contradiction in its place, and remembers it in later cases", async () => {
     const id = await run();
-    const finding = await withOwner(user.id, async (tx) => {
-      const claim = await tx.claim.create({
-        data: { ownerId: user.id, investigationId: id, kind: "SCRIPT", outcome: "INCONCLUSIVE", text: "x", path: "a.md", startLine: 1, endLine: 1 },
-      });
-      return tx.finding.create({ data: { ownerId: user.id, claimId: claim.id, verdict: "INCONCLUSIVE", severity: "LOW", title: "x", explanation: "x" } });
-    });
-    expect((await dismiss(request, on(finding.id))).status).toBe(404);
+    const { counts, unanswered } = await getInvestigation(user.id, id);
+    expect(unanswered).toBe(counts.contradicted);
+    expect((await say("DOCS_WRONG", (await biuld(id))!.claim.id)).status).toBe(204);
+    const after = await getInvestigation(user.id, id);
+    expect(after.counts).toEqual(counts);
+    expect(after.unanswered).toBe(unanswered - 1);
+    expect((await biuld(await run()))!.claim.answer).toBe("DOCS_WRONG");
+  });
+
+  it("corrects any other result without changing it, in its own case only", async () => {
+    const id = await run();
+    const claim = await consistentClaim(id);
+    expect((await say("DOCS_WRONG", claim.id)).status).toBe(204);
+    expect(await consistentClaim(id)).toMatchObject({ outcome: "CONSISTENT", answer: "DOCS_WRONG" });
+    expect((await listToReview(user.id, id)).map((item) => item.id)).toContain(claim.id);
+    expect((await consistentClaim(await run())).answer).toBeNull();
+  });
+
+  it("puts what has no answer first in a review", async () => {
+    github.files["README.md"] += "\nAnd `npm run tset`.\n";
+    const id = await run();
+    const [first] = await listToReview(user.id, id);
+    await dismiss(first!.id);
+    const answers = (await listToReview(user.id, id)).map(({ answer }) => answer);
+    expect(answers.length).toBeGreaterThan(1);
+    expect(answers.at(-1)).toBe("DOCS_RIGHT");
+    expect(answers[0]).toBeNull();
+  });
+
+  it("counts how often the results were right, each claim once over all cases", async () => {
+    const id = await run();
+    await say("DOCS_WRONG", (await biuld(id))!.claim.id);
+    await say("DOCS_WRONG", (await consistentClaim(id)).id);
+    await run();
+    expect(await getScore(user.id)).toEqual({ rule: { right: 1, total: 2 }, ai: { right: 0, total: 0 } });
+    expect((await getScore((await createUser()).id)).rule.total).toBe(0);
+  });
+
+  it("refuses anything but the two answers", async () => {
+    const { id } = (await biuld(await run()))!.claim;
+    for (const answer of ["MAYBE", null, undefined]) expect((await say(answer, id)).status).toBe(400);
   });
 });
 
@@ -269,16 +313,16 @@ describe("the report", () => {
 describe("another user", () => {
   it("can neither read nor change a case", async () => {
     const id = await run();
-    const { finding } = (await biuld(id))!;
+    const { claim } = (await biuld(id))!;
     const other = await createUser();
     session.userId = other.clerkUserId;
     expect((await report(request, on(id))).status).toBe(404);
-    expect((await dismiss(request, on(finding.id))).status).toBe(404);
-    expect((await restore(request, on(finding.id))).status).toBe(404);
+    expect((await dismiss(claim.id)).status).toBe(404);
+    expect((await restore(claim.id)).status).toBe(404);
     expect((await listClaims(other.id, id, "contradicted", 1)).total).toBe(0);
     session.userId = null;
     expect((await report(request, on(id))).status).toBe(401);
-    expect((await dismiss(request, on(finding.id))).status).toBe(401);
+    expect((await dismiss(claim.id)).status).toBe(401);
     expect(await biuld(id)).toBeDefined();
   });
 });

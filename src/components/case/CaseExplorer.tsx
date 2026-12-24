@@ -5,9 +5,9 @@ import { useState, type KeyboardEvent } from "react";
 import { CLASSIFICATION, classificationOf, verificationOf } from "@/case/classification";
 import type { CaseClaim } from "@/case/claim";
 import { hrefTo, isFiltering, totalOf, type Filter, type Totals, type View } from "@/case/filter";
-import { ActionButton } from "@/components/ActionButton";
+import { AnswerPicker } from "@/components/review/AnswerPicker";
 import { lineLabel } from "@/server/investigations/source-url";
-import { ResultBadge, ResultIcon, SeverityTag, VerificationBadge } from "./Badges";
+import { AnswerTag, ResultBadge, ResultIcon, SeverityTag, VerificationBadge } from "./Badges";
 import { EvidenceView, foundAt, titleOf, type Source } from "./EvidenceView";
 import { FilterBar } from "./FilterBar";
 
@@ -20,7 +20,7 @@ const VIEW_LABEL: Record<View, string> = {
   consistent: CLASSIFICATION.consistent.label,
   inconclusive: CLASSIFICATION.inconclusive.label,
   "not-reviewed": "Not reviewed",
-  dismissed: "Dismissed",
+  dismissed: "False alarms",
 };
 
 interface Props {
@@ -31,13 +31,14 @@ interface Props {
   view: View;
   filter: Filter;
   result: { claims: CaseClaim[]; page: number; pages: number; total: number };
-  canDismiss?: boolean;
+  /** Whether the user can say who is right. */
+  canAnswer?: boolean;
   /** The finding a shared link points at. */
   initialClaim?: string;
 }
 
 /** The findings of a case: numbers, filters, the list, and the evidence of the selected one. */
-export function CaseExplorer({ path, source, totals, view, filter, result, canDismiss = false, initialClaim }: Props) {
+export function CaseExplorer({ path, source, totals, view, filter, result, canAnswer = false, initialClaim }: Props) {
   const { claims, page, pages, total } = result;
   const [opened, setOpened] = useState(initialClaim);
   // Beside the list there is always one to show. Below a row, only the one that was opened.
@@ -68,7 +69,7 @@ export function CaseExplorer({ path, source, totals, view, filter, result, canDi
 
   const evidenceOf = (claim: CaseClaim) => (
     <EvidenceView claim={claim} source={source}>
-      {canDismiss && claim.outcome === "CONTRADICTED" && claim.finding && <Dismissal finding={claim.finding} />}
+      {canAnswer && <AnswerPicker claim={claim} focusAfter="claims" />}
     </EvidenceView>
   );
   const views: View[] = ["all", ...RESULTS, ...(totals.dismissed > 0 || view === "dismissed" ? (["dismissed"] as const) : [])];
@@ -96,7 +97,7 @@ export function CaseExplorer({ path, source, totals, view, filter, result, canDi
       <FilterBar path={path} view={view} filter={filter} />
       <div className="split">
         <div className="list">
-          {/* Receives the focus when a finding is dismissed and its button disappears. */}
+          {/* Receives the focus when a finding is called a false alarm and leaves the list. */}
           <h2 id="claims" tabIndex={-1} role="status">
             {isFiltering(filter) ? `${total} of ${inView} match` : `${VIEW_LABEL[view]}: ${total}`}
             {pages > 1 && <span className="muted">, page {page} of {pages}</span>}
@@ -154,6 +155,7 @@ function Row({ claim, isShown, isOpen, onOpen }: RowProps) {
         <ResultBadge result={result} />
         <VerificationBadge by={verificationOf(claim)} />
         {finding && result === "contradicted" && <SeverityTag severity={finding.severity} />}
+        <AnswerTag answer={claim.answer} />
       </span>
       <span className={finding ? "row-title" : "row-title mono"}>{titleOf(claim)}</span>
       {finding && <span className="row-text">{finding.explanation}</span>}
@@ -179,25 +181,3 @@ function Empty({ path, view, isFiltered }: { path: string; view: View; isFiltere
     </div>
   );
 }
-
-function Dismissal({ finding }: { finding: NonNullable<CaseClaim["finding"]> }) {
-  const isDismissed = finding.dismissedAt !== null;
-  const text = isDismissed ? "Restore" : "Dismiss";
-  return (
-    <div className="dismissal">
-      <ActionButton
-        url={`/api/findings/${finding.id}/dismissal`}
-        method={isDismissed ? "DELETE" : "POST"}
-        busyLabel={isDismissed ? "Restoring" : "Dismissing"}
-        label={`${text}: ${finding.title}`}
-        focusAfter="claims"
-      >
-        {text}
-      </ActionButton>
-      <p className="muted">
-        {isDismissed ? "Counts as a contradiction again, in every case of this repository." : "Not a problem? It stays dismissed in later cases until the docs or the code change."}
-      </p>
-    </div>
-  );
-}
-

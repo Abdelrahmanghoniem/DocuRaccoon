@@ -1145,16 +1145,23 @@ mark {
   color: var(--muted);
 }
 
-.dismissal {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.6rem 1rem;
-  font-size: 0.92rem;
+.answer {
+  display: grid;
+  gap: 0.6rem;
+  padding-top: 1.1rem;
+  border-top: 1px solid var(--line);
+  font-size: 0.95rem;
 }
 
-.dismissal > p {
-  flex: 1 1 16rem;
+.answer > p:first-child,
+.review-bar > p:first-child {
+  font-weight: 600;
+}
+
+.button[aria-pressed="true"] {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--bar);
 }
 
 .coverage {
@@ -1197,6 +1204,135 @@ mark {
 
 .legend dd {
   color: var(--muted);
+}
+
+/* Going through a case, one question at a time ------------------------------ */
+
+.review {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.25rem;
+  width: 100%;
+  max-width: 60rem;
+}
+
+.review-progress {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.review-progress progress {
+  flex: 1;
+  height: 8px;
+  overflow: hidden;
+  border: 0;
+  border-radius: 4px;
+  background: var(--raised);
+  accent-color: var(--ink);
+  appearance: none;
+}
+
+.review-progress ::-webkit-progress-bar {
+  background: var(--raised);
+}
+
+.review-progress ::-webkit-progress-value {
+  background: var(--ink);
+}
+
+.review-progress ::-moz-progress-bar {
+  background: var(--ink);
+}
+
+.review-card,
+.review-card > header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.5rem;
+}
+
+.review-card > header {
+  gap: 0.7rem;
+}
+
+.review h1 {
+  font-size: clamp(1.5rem, 1.2rem + 1.4vw, 2.2rem);
+}
+
+.review h1:focus {
+  outline: none;
+}
+
+.review-lead {
+  font-size: 1.1rem;
+}
+
+/* Always within reach, however long the evidence is. */
+.review-bar {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem 1.25rem;
+  padding-block: 0.9rem;
+  border-top: 1px solid var(--line);
+  background: var(--bg);
+}
+
+.review-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+.review-done > header {
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+}
+
+.review-done > header > div,
+.review-done > .panel {
+  display: grid;
+  gap: 0.6rem;
+}
+
+.fix-list {
+  display: grid;
+}
+
+.fix-list li {
+  display: grid;
+  justify-items: start;
+  gap: 0.2rem;
+  padding-block: 0.9rem;
+  border-top: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+
+.score {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem 3rem;
+}
+
+.score dl {
+  display: flex;
+  gap: 2.5rem;
+}
+
+.score dt {
+  color: var(--muted);
+}
+
+.score dd {
+  font-size: 1.4rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
 }
 
 /* The investigation -------------------------------------------------------- */
@@ -1795,6 +1931,21 @@ mark {
     grid-template-columns: minmax(0, 1fr);
   }
 
+  .review-buttons {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    width: 100%;
+  }
+
+  .review-buttons .button {
+    padding-inline: 0.5rem;
+  }
+
+  .review-done > header > img {
+    width: 96px;
+    height: auto;
+  }
+
   .home {
     gap: 3rem;
     padding-block: 2.5rem 3rem;
@@ -1842,7 +1993,7 @@ mark {
   .raccoon-toggle,
   .filters,
   .actions,
-  .dismissal,
+  .answer,
   .coverage details,
   .skip-link {
     display: none;

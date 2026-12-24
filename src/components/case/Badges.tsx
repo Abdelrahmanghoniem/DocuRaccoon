@@ -1,4 +1,5 @@
 import { CLASSIFICATION, SEVERITY_LABEL, VERIFICATION, type Classification, type Verification } from "@/case/classification";
+import type { CaseClaim } from "@/case/claim";
 
 const SHAPES: Record<Classification, string> = {
   contradicted: "M4.5 4.5l7 7M11.5 4.5l-7 7",
@@ -46,3 +47,7 @@ export function SeverityTag({ severity }: { severity: keyof typeof SEVERITY_LABE
     </span>
   );
 }
+
+/** What the user said. It stands beside the result and never replaces it. */
+export const AnswerTag = ({ answer }: { answer: CaseClaim["answer"] }) =>
+  answer && <span className="badge badge-outline">You: {answer === "DOCS_WRONG" ? "docs are wrong" : "docs are right"}</span>;

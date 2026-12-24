@@ -5,13 +5,15 @@ import { Masthead } from "@/components/Masthead";
 import { summaryOf } from "@/components/case/summary";
 import { requirePageUser } from "@/server/auth/session";
 import { listInvestigations } from "@/server/investigations/case-file";
+import { getScore } from "@/server/investigations/score";
+import { ScorePanel } from "@/components/ScorePanel";
 import { onDay } from "@/dates";
 
 export const metadata: Metadata = { title: "Cases" };
 
 export default async function CasesPage() {
   const user = await requirePageUser();
-  const investigations = await listInvestigations(user.id);
+  const [investigations, score] = await Promise.all([listInvestigations(user.id), getScore(user.id)]);
 
   if (investigations.length === 0) {
     return (
@@ -66,6 +68,7 @@ export default async function CasesPage() {
             );
           })}
         </ul>
+        <ScorePanel score={score} />
       </div>
     </>
   );

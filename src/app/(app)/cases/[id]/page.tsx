@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { readQuery, type Outcome, type Totals } from "@/case/filter";
 import { ActionButton } from "@/components/ActionButton";
@@ -8,6 +9,7 @@ import { RunView } from "@/components/case/RunView";
 import { verdictOn } from "@/components/case/summary";
 import { Masthead } from "@/components/Masthead";
 import { reactionTo } from "@/components/raccoon/mood";
+import { count } from "@/count";
 import { onDay } from "@/dates";
 import { groq } from "@/server/ai/groq";
 import { requirePageUser } from "@/server/auth/session";
@@ -44,7 +46,7 @@ const STATUS_LABEL = {
 export default async function CasePage({ params, searchParams }: Props) {
   const user = await requirePageUser();
   const investigation = await load(user.id, (await params).id);
-  const { id, status, repository, commitSha, createdAt, finishedAt, counts, aiCounts } = investigation;
+  const { id, status, repository, commitSha, createdAt, finishedAt, counts, aiCounts, unanswered, toFix } = investigation;
   const isRunning = status === "QUEUED" || status === "RUNNING";
   const hasResults = status === "SUCCEEDED" || status === "PARTIAL";
   const totals = Object.fromEntries(Object.entries(counts).map(([name, n]) => [name, n + aiCounts[name as Outcome]])) as Totals;
@@ -71,6 +73,11 @@ export default async function CasePage({ params, searchParams }: Props) {
         {!isRunning && (
           // The key gives a new case fresh buttons when "Investigate again" leads from one case to the next.
           <div className="actions" key={id}>
+            {hasResults && unanswered + toFix > 0 && (
+              <Link className={unanswered > 0 ? "button button-primary" : "button"} href={`/cases/${id}/review`}>
+                {unanswered > 0 ? `Review ${count(unanswered, "contradiction")}` : "Open your fix list"}
+              </Link>
+            )}
             {hasResults && (
               // A plain link: this address is a download, so it must not be prefetched.
               <a className="button" href={`/api/investigations/${id}/report`} download>
@@ -128,7 +135,7 @@ async function Results({ ownerId, investigation, totals, query }: ResultsProps) 
         view={view}
         filter={filter}
         result={await listClaims(ownerId, id, view, page, filter)}
-        canDismiss
+        canAnswer
         initialClaim={typeof query.claim === "string" ? query.claim : undefined}
       />
       <Coverage

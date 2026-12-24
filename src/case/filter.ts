@@ -1,7 +1,7 @@
 import { KIND_LABEL, SEVERITY_LABEL, verificationOf, type Verification } from "./classification";
 import type { CaseClaim } from "./claim";
 
-/** How claims are counted. "Contradicted" leaves out what the user dismissed. */
+/** How claims are counted. "Contradicted" leaves out "dismissed": what the user called a false alarm. */
 export type Outcome = "contradicted" | "inconclusive" | "not-reviewed" | "consistent" | "dismissed";
 
 /** What each view lists, in this order. "all" leaves out what the user dismissed. */
@@ -56,8 +56,8 @@ export function hrefTo(path: string, view: View, { query, severity, kind, verifi
 
 export const isFiltering = (filter: Filter) => Object.values(filter).some(Boolean);
 
-export function outcomeOf({ outcome, finding }: CaseClaim): Outcome {
-  if (outcome === "CONTRADICTED") return finding?.dismissedAt ? "dismissed" : "contradicted";
+export function outcomeOf({ outcome, answer }: Pick<CaseClaim, "outcome" | "answer">): Outcome {
+  if (outcome === "CONTRADICTED") return answer === "DOCS_RIGHT" ? "dismissed" : "contradicted";
   if (outcome === "CONSISTENT") return "consistent";
   return outcome === "INCONCLUSIVE" ? "inconclusive" : "not-reviewed";
 }

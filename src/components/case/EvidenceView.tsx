@@ -3,7 +3,7 @@ import type { CaseClaim, CaseEvidence } from "@/case/claim";
 import { highlight, numberedLines } from "@/case/highlight";
 import { count } from "@/count";
 import { lineLabel, sourceUrl } from "@/server/investigations/source-url";
-import { ResultBadge, SeverityTag, VerificationBadge } from "./Badges";
+import { AnswerTag, ResultBadge, SeverityTag, VerificationBadge } from "./Badges";
 
 export interface Source {
   fullName: string;
@@ -34,7 +34,7 @@ export function EvidenceView({ claim, source, children }: Props) {
           <ResultBadge result={result} />
           <VerificationBadge by={by} />
           {finding && result === "contradicted" && <SeverityTag severity={finding.severity} />}
-          {finding?.dismissedAt && <span className="badge badge-outline">Dismissed</span>}
+          <AnswerTag answer={claim.answer} />
         </p>
         <h3 className={finding ? undefined : "mono"}>{titleOf(claim)}</h3>
         <p>{finding?.explanation ?? CLASSIFICATION[result].meaning}</p>

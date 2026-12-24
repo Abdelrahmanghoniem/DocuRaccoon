@@ -56,6 +56,11 @@ export default async function DemoPage({ searchParams }: { searchParams: Promise
             A small web shop we planted in our own repository, with a README that lies. The findings are what the rule engine
             reported, untouched. No AI took part.
           </p>
+          <div className="actions">
+            <Link className="button button-primary" href="/demo/review">
+              Try a review
+            </Link>
+          </div>
         </Masthead>
         <div className="page">
           <CaseExplorer

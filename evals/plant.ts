@@ -21,7 +21,8 @@ function lieAbout(claim: Claim): [string, string] {
     case "ENV_VAR":
       return [claim.name, `${claim.name}_ZQ`];
     case "API_ROUTE":
-      return [claim.route, `${claim.route.replace(/\/$/, "")}/zq`];
+      // The last fixed word. One more segment could be a real address, served by a parameter such as :id, and so could another number.
+      return [claim.route, claim.route.replace(/\/([a-z][\w.-]*)(?=(\/[^a-z/][^/]*)*\/?$)/i, "/$1-zq")];
     case "FILE_PATH":
       return [claim.written, claim.written.replace(/([^/]+?)(\.\w+)?\/?$/, "$1-zq$2")];
     case "VERSION":

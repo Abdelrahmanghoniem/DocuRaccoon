@@ -11,9 +11,9 @@ const RECENT_LIMIT = 50;
 const PAGE_SIZE = 25;
 const REPORT_LIMIT = 500;
 
-const DISMISSED = { outcome: "CONTRADICTED", finding: { dismissedAt: { not: null } } } satisfies Prisma.ClaimWhereInput;
-/** "Contradicted" means this everywhere: a dismissed finding is counted apart. */
-const CONTRADICTED = { outcome: "CONTRADICTED", finding: { dismissedAt: null } } satisfies Prisma.ClaimWhereInput;
+const DISMISSED = { outcome: "CONTRADICTED", answer: "DOCS_RIGHT" } satisfies Prisma.ClaimWhereInput;
+/** "Contradicted" means this everywhere: what the user called a false alarm is counted apart. */
+const CONTRADICTED = { outcome: "CONTRADICTED", OR: [{ answer: null }, { answer: "DOCS_WRONG" }] } satisfies Prisma.ClaimWhereInput;
 
 const OUTCOMES = {
   contradicted: CONTRADICTED,
@@ -41,6 +41,7 @@ const SHOWN = {
   path: true,
   startLine: true,
   endLine: true,
+  answer: true,
   finding: {
     select: {
       id: true,
@@ -48,7 +49,6 @@ const SHOWN = {
       severity: true,
       title: true,
       explanation: true,
-      dismissedAt: true,
       evidence: {
         orderBy: EVIDENCE_ORDER,
         select: { id: true, path: true, startLine: true, endLine: true, excerpt: true, searchedFor: true, filesSearched: true },
@@ -84,7 +84,7 @@ export async function listInvestigations(ownerId: string) {
 /** A case and how its claims turned out. */
 export async function getInvestigation(ownerId: string, id: string) {
   const where = { investigationId: id, ownerId };
-  const [found, outcomes, dismissals] = await withOwner(ownerId, async (tx) => [
+  const [found, outcomes, dismissals, unanswered, toFix] = await withOwner(ownerId, async (tx) => [
     await tx.investigation.findFirst({
       where: { id, ownerId },
       include: {
@@ -94,6 +94,8 @@ export async function getInvestigation(ownerId: string, id: string) {
     }),
     await tx.claim.groupBy({ by: ["outcome", "kind"], where, _count: true }),
     await tx.claim.groupBy({ by: ["kind"], where: { ...where, ...DISMISSED }, _count: true }),
+    await tx.claim.count({ where: { ...where, outcome: "CONTRADICTED", answer: null } }),
+    await tx.claim.count({ where: { ...where, answer: "DOCS_WRONG" } }),
   ]);
   if (!found) throw errors.notFound("Case");
   const { job, ...investigation } = found;
@@ -118,7 +120,7 @@ export async function getInvestigation(ownerId: string, id: string) {
     } satisfies Totals;
   };
   // Kept apart, so an AI opinion is never counted among what the rules proved.
-  return { ...investigation, run, counts: countWhere(false), aiCounts: countWhere(true) };
+  return { ...investigation, run, unanswered, toFix, counts: countWhere(false), aiCounts: countWhere(true) };
 }
 
 /** Same meaning as verificationOf(). */
@@ -169,7 +171,21 @@ export async function listClaims(ownerId: string, investigationId: string, view:
   });
 }
 
-/** Everything a report shows. Dismissed findings are only counted. */
+export const REVIEW_LIMIT = 200;
+
+/** What a user goes through one by one: contradictions, those without an answer first, and all they called wrong themselves. */
+export async function listToReview(ownerId: string, investigationId: string): Promise<CaseClaim[]> {
+  return withOwner(ownerId, (tx) =>
+    tx.claim.findMany({
+      where: { investigationId, ownerId, OR: [{ outcome: "CONTRADICTED" }, { answer: "DOCS_WRONG" }] },
+      orderBy: [{ answer: { sort: "asc", nulls: "first" } }, ...IN_ORDER],
+      take: REVIEW_LIMIT,
+      select: SHOWN,
+    }),
+  );
+}
+
+/** Everything a report shows. False alarms are only counted. */
 export async function getReport(ownerId: string, id: string) {
   const investigation = await getInvestigation(ownerId, id);
   const claims = await withOwner(ownerId, (tx) =>

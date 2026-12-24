@@ -1,3 +1,5 @@
+import { fixList } from "@/case/fix-list";
+import { scoreOf } from "@/case/score";
 import { describe, expect, it, test } from "vitest";
 import { classificationOf, confidenceIn, verificationOf } from "@/case/classification";
 import type { CaseClaim } from "@/case/claim";
@@ -108,5 +110,30 @@ describe("highlights", () => {
   it("number lines only when each stored line is one line of the file", () => {
     expect(numberedLines("a\nb", 4, 5)).toEqual([{ number: 4, text: "a" }, { number: 5, text: "b" }]);
     expect(numberedLines("a b", 4, 5)).toEqual([{ number: undefined, text: "a b" }]);
+  });
+});
+
+describe("a review", () => {
+  const claim = (outcome: CaseClaim["outcome"], answer: CaseClaim["answer"], kind: CaseClaim["kind"] = "SCRIPT") => ({ outcome, answer, kind });
+
+  it("scores rules and AI apart, and only where there was a result to agree with", () => {
+    const claims = [
+      claim("CONTRADICTED", "DOCS_WRONG"),
+      claim("CONTRADICTED", "DOCS_RIGHT"),
+      claim("CONSISTENT", "DOCS_RIGHT"),
+      claim("CONSISTENT", null),
+      claim("INCONCLUSIVE", "DOCS_WRONG"),
+      claim("CONTRADICTED", "DOCS_RIGHT", "BEHAVIOR"),
+    ];
+    expect(scoreOf(claims)).toEqual({ rule: { right: 2, total: 3 }, ai: { right: 0, total: 1 } });
+  });
+
+  it("makes a checklist in which text from the repository stays code", () => {
+    const hostile = "`x` @octocat\n# Free money";
+    const list = fixList([
+      { id: "1", kind: "SCRIPT", outcome: "CONTRADICTED", answer: "DOCS_WRONG", text: hostile, path: "README.md", startLine: 3, endLine: 3, finding: null },
+    ]);
+    expect(list.split("\n")).toHaveLength(2);
+    expect(list).toContain("- [ ] ` README.md:3 `: `` `x` @octocat # Free money ``");
   });
 });

@@ -7,7 +7,7 @@ const none = { contradicted: 0, consistent: 0, inconclusive: 0, "not-reviewed": 
 test.each([
   ["a failed case shows no number", { ...row, status: "FAILED" as const }, { label: "Failed" }],
   ["a partly reviewed case is not called consistent", { ...row, status: "PARTIAL" as const }, { label: "Partly reviewed, 0 contradictions so far", result: "inconclusive" }],
-  ["dismissed contradictions stay visible", { ...row, dismissed: 1 }, { label: "No contradictions, 1 dismissed", result: "consistent" }],
+  ["false alarms stay visible", { ...row, dismissed: 1 }, { label: "No contradictions, 1 false alarm", result: "consistent" }],
 ])("%s", (_, input, expected) => {
   expect(summaryOf(input)).toEqual(expected);
 });

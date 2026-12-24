@@ -20,6 +20,7 @@ export function buildDemoCase() {
       path,
       startLine,
       endLine,
+      answer: null,
       finding: finding
         ? {
             id: `${id}-finding`,
@@ -27,7 +28,6 @@ export function buildDemoCase() {
             severity: finding.severity,
             title: finding.title,
             explanation: finding.explanation,
-            dismissedAt: null,
             evidence: finding.evidence.map((item, number) => ({
               id: `${id}-evidence-${number + 1}`,
               path: item.kind === "EXCERPT" ? item.path : null,

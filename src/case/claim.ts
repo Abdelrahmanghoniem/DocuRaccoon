@@ -1,4 +1,4 @@
-import type { ClaimKind, ClaimOutcome, Severity, Verdict } from "@/generated/prisma/enums";
+import type { Answer, ClaimKind, ClaimOutcome, Severity, Verdict } from "@/generated/prisma/enums";
 
 /** What a claim card needs to know. Rows from the database and the demo case both fit. */
 export interface CaseClaim {
@@ -9,6 +9,8 @@ export interface CaseClaim {
   path: string;
   startLine: number;
   endLine: number;
+  /** What the user said about it, if anything. */
+  answer: Answer | null;
   finding: CaseFinding | null;
 }
 
@@ -18,7 +20,6 @@ export interface CaseFinding {
   severity: Severity;
   title: string;
   explanation: string;
-  dismissedAt: Date | null;
   evidence: CaseEvidence[];
 }
 

@@ -6,7 +6,7 @@ import type { Prisma } from "@/generated/prisma/client";
 import { withOwner } from "../db/owner";
 import { finishJob, type ClaimedJob } from "../jobs/queue";
 import type { Reviewed } from "../ai/review";
-import { dismissedProblems, problemKey } from "./dismissal";
+import { answeredProblems, problemKey } from "./answer";
 import { sanitize } from "./redact";
 
 export interface AiReview {
@@ -20,7 +20,7 @@ export interface AiReview {
 export async function saveResults(job: ClaimedJob, { results, coverage }: Investigation, review?: AiReview): Promise<void> {
   const { ownerId, investigationId } = job;
   const claims: Prisma.ClaimCreateManyInput[] = [];
-  /** Which problem each contradiction is about, by finding. */
+  /** Which problem each contradiction is about, by claim. */
   const problems = new Map<string, string>();
   const findings: Prisma.FindingCreateManyInput[] = [];
   const evidence: Prisma.EvidenceCreateManyInput[] = [];
@@ -39,17 +39,16 @@ export async function saveResults(job: ClaimedJob, { results, coverage }: Invest
     evidence.push(...rows.map((row) => ({ ownerId, findingId, ...row })));
     if (outcome !== "CONTRADICTED") continue;
     const excerpts = rows.map((row) => ("excerpt" in row ? row.excerpt : null));
-    problems.set(findingId, problemKey({ kind, path, text, explanation, excerpts }));
+    problems.set(claimId, problemKey({ kind, path, text, explanation, excerpts }));
   }
 
   const isPartial = review?.found === null || review?.statements.some(({ outcome }) => outcome === "NOT_REVIEWED");
   const hasAnswers = review?.statements.some(({ outcome }) => outcome !== "NOT_REVIEWED");
   await withOwner(ownerId, async (tx) => {
     if (!(await finishJob(tx, job))) return;
-    const dismissed = await dismissedProblems(tx, ownerId, investigationId);
-    const dismissedAt = (id: string) => dismissed.get(problems.get(id) ?? "");
-    await tx.claim.createMany({ data: claims });
-    await tx.finding.createMany({ data: findings.map((row) => ({ ...row, dismissedAt: dismissedAt(row.id!) })) });
+    const answered = await answeredProblems(tx, ownerId, investigationId);
+    await tx.claim.createMany({ data: claims.map((row) => ({ ...row, ...answered.get(problems.get(row.id!) ?? "") })) });
+    await tx.finding.createMany({ data: findings });
     await tx.evidence.createMany({ data: evidence });
     await tx.investigation.update({
       where: { id: investigationId, ownerId },

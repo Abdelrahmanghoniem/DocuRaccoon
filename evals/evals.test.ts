@@ -3,6 +3,7 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { investigate } from "@/engine/investigate";
 import { loadSnapshot } from "./load";
+import { plantLies } from "./plant";
 
 interface Expected {
   kind: string;
@@ -44,4 +45,11 @@ it("reports precision and recall", () => {
   const recall = correct / total((c) => c.expected.length);
   console.log(`precision ${precision.toFixed(2)}, recall ${recall.toFixed(2)}, ${cases.length} cases`);
   expect({ precision, recall }).toEqual({ precision: 1, recall: 1 });
+});
+
+// Every true statement is made false in turn. New rules must not start to believe such lies.
+it.each(cases)("does not believe a lie planted in the docs of $name", ({ snapshot }) => {
+  const planted = plantLies(snapshot);
+  expect(planted.length).toBeGreaterThan(0);
+  expect(planted.filter(({ fate }) => fate === "believed" || fate === "unseen").map(({ line }) => line)).toEqual([]);
 });

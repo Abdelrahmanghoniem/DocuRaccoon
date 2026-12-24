@@ -141,6 +141,12 @@ enum ClaimOutcome {
   NOT_REVIEWED
 }
 
+/// What the user says about a claim after looking at the evidence. It never changes the outcome.
+enum Answer {
+  DOCS_RIGHT
+  DOCS_WRONG
+}
+
 /// A statement made by the documentation.
 model Claim {
   id              String        @id @default(cuid())
@@ -153,9 +159,12 @@ model Claim {
   path            String
   startLine       Int
   endLine         Int
+  answer          Answer?
+  answeredAt      DateTime?     @db.Timestamptz(3)
   finding         Finding?
 
   @@unique([id, ownerId])
+  @@index([ownerId, answeredAt])
   @@index([investigationId, ownerId])
 }
 
@@ -182,7 +191,6 @@ model Finding {
   severity    Severity
   title       String
   explanation String
-  dismissedAt DateTime?  @db.Timestamptz(3)
   evidence    Evidence[]
 
   @@unique([id, ownerId])

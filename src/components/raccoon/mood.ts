@@ -25,7 +25,7 @@ export function reactionTo({ status, counts, aiCounts }: CaseState): Required<Re
   if (contradicted > 0) {
     return { mood: "found", line: contradicted === 1 ? "Got one. Look at this." : `Got ${contradicted}. Your docs have explaining to do.` };
   }
-  if (sum("dismissed") > 0) return { mood: "idle", line: "All dismissed. You are the boss." };
+  if (sum("dismissed") > 0) return { mood: "idle", line: "All false alarms. My mistake." };
   if (sum("consistent") + sum("inconclusive") === 0) return { mood: "unsure", line: "I found nothing I could check." };
   if (status === "PARTIAL" || sum("not-reviewed") > 0) return { mood: "unsure", line: "Nothing so far, but I have not seen everything." };
   if (sum("inconclusive") > sum("consistent")) return { mood: "unsure", line: "I could not prove much either way." };

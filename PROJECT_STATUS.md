@@ -25,7 +25,9 @@ Updated 2026-12-24.
   repository its user cannot.
 - The file list comes from the Git tree and the contents from the archive, because archives can leave files out.
 - One investigation is one job step. Runs take seconds, so splitting them was not worth the extra state.
-- Dismissing applies to a problem (same claim and explanation, or cited code for the AI) in every case of a repository, not to one row.
+- The user's answer is kept on the claim, beside the outcome, and never changes it. "False alarm" replaced dismissing.
+- An answer about a contradiction applies to the problem (same claim and explanation, or cited code for the AI) in every
+  case of a repository. An answer about any other result stays in its case.
 - Reports are Markdown only. Repository and AI text appears only as code, so it cannot add links, mentions or HTML.
 - The AI is Groq's `openai/gpt-oss-120b`, behind a small interface. Free Gemini may not serve users in the EEA, UK or
   Switzerland; Groq's terms allow apps with end users and forbid training on inputs (checked 2026-12-23).
@@ -49,8 +51,8 @@ Updated 2026-12-24.
 - Completing a Clerk sign-in and the signed-in `/cases` page. The sign-in page loads with real keys.
 - Anything against the real GitHub: connecting, token refresh, listing and downloading. It needs a registered app.
 - Vercel limits for a run. The two real repositories tried (99 and 312 files) took under 2 seconds without the download.
-- Engine accuracy beyond 3 fixture repositories and 3 real ones. The rules were tuned on these, so their perfect score
-  is a regression check, not an accuracy estimate.
+- Engine accuracy on repositories it was not tuned on, since the fixes of 2026-12-24. Before them, only 2 of 11 reported
+  contradictions in 6 unseen repositories were real. See `docs/accuracy.md`.
 
 ## Known issues
 

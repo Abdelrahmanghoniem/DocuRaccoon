@@ -1,24 +1,10 @@
 import "server-only";
+import { block, inline } from "@/case/as-code";
 import { SEVERITY_LABEL, VERIFICATION, verificationOf } from "@/case/classification";
 import { count } from "@/count";
 import type { Report } from "./case-file";
 import { proseCoverage } from "./prose-coverage";
 import { lineLabel, sourceUrl } from "./source-url";
-
-
-/** One more backtick than any run inside, so the text cannot end its own block. */
-const ticksFor = (text: string, least: number) =>
-  "`".repeat(Math.max(least, ...(text.match(/`+/g) ?? []).map((run) => run.length + 1)));
-
-/** Text from a repository or the AI only appears as code, so it cannot add links, images, mentions or HTML. */
-const block = (text: string) => {
-  const fence = ticksFor(text, 3);
-  return `${fence}text\n${text}\n${fence}`;
-};
-const inline = (text: string) => {
-  const ticks = ticksFor(text, 1);
-  return `${ticks} ${text.replace(/\s+/g, " ")} ${ticks}`;
-};
 
 type Counts = Report["counts"];
 const countLine = (method: string, counts: Counts) =>
@@ -42,7 +28,7 @@ export function toMarkdown(report: Report): string {
     prose.summary,
     prose.gap,
     [
-      "| Checked by | Contradicted | Inconclusive | Consistent | Not reviewed | Dismissed |",
+      "| Checked by | Contradicted | Inconclusive | Consistent | Not reviewed | False alarms |",
       "|---|---|---|---|---|---|",
       countLine("Rules", counts),
       countLine(aiModel ? `AI (${inline(aiModel)})` : "AI", aiCounts),
