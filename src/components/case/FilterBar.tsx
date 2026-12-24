@@ -17,7 +17,7 @@ interface Props {
 export function FilterBar({ path, view, filter }: Props) {
   const router = useRouter();
   const [text, setText] = useState(filter.query ?? "");
-  const [isOpen, setIsOpen] = useState(false);
+  const [isOpen, setIsOpen] = useState(isFiltering(filter));
   const [isPending, startTransition] = useTransition();
   const go = (next: Filter) => startTransition(() => router.replace(hrefTo(path, view, next), { scroll: false }));
 
@@ -32,19 +32,19 @@ export function FilterBar({ path, view, filter }: Props) {
   const active = [severity, kind, verification].filter(Boolean).length;
   return (
     <form role="search" className="filters" aria-label="Findings" aria-busy={isPending} onSubmit={(event) => event.preventDefault()}>
-      <input
-        type="search"
-        className="input"
-        aria-label="Search findings"
-        placeholder="Search text or file"
-        maxLength={100}
-        value={text}
-        onChange={(event) => setText(event.target.value)}
-      />
-      <button type="button" className="button filters-toggle" aria-expanded={isOpen} aria-controls="more-filters" onClick={() => setIsOpen(!isOpen)}>
-        Filters{active > 0 && ` (${active})`}
+      <button type="button" className="button button-text filters-toggle" aria-expanded={isOpen} aria-controls="more-filters" onClick={() => setIsOpen(!isOpen)}>
+        Search and filter{active > 0 && ` (${active})`}
       </button>
-      <div className="filters-more" id="more-filters" data-open={isOpen || undefined}>
+      <div className="filters-more" id="more-filters" hidden={!isOpen}>
+        <input
+          type="search"
+          className="input"
+          aria-label="Search findings"
+          placeholder="Search text or file"
+          maxLength={100}
+          value={text}
+          onChange={(event) => setText(event.target.value)}
+        />
         {/* Only contradictions have a severity that means something. */}
         {(view === "all" || view === "contradicted" || view === "dismissed") && (
           <Choice label="Severity" value={severity} options={SEVERITY_LABEL} onChange={(value) => go({ ...filter, severity: value })} />

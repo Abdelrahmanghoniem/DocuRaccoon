@@ -1,3 +1,4 @@
+import Image from "next/image";
 import { CLASSIFICATION, classificationOf, confidenceIn, KIND_LABEL, VERIFICATION, verificationOf } from "@/case/classification";
 import type { CaseClaim, CaseEvidence } from "@/case/claim";
 import { highlight, numberedLines } from "@/case/highlight";
@@ -32,31 +33,26 @@ export function EvidenceView({ claim, source, children }: Props) {
       <header className="evidence-head">
         <p className="badges">
           <ResultBadge result={result} />
-          <VerificationBadge by={by} />
+          {/* An opinion must not pass for proof. That a rule proved something can wait in the details. */}
+          {by === "ai" && <VerificationBadge by={by} />}
           {finding && result === "contradicted" && <SeverityTag severity={finding.severity} />}
           <AnswerTag answer={claim.answer} />
         </p>
-        <h3 className={finding ? undefined : "mono"}>{titleOf(claim)}</h3>
-        <p>{finding?.explanation ?? CLASSIFICATION[result].meaning}</p>
+        {/* Without a finding, the title is the line of the docs that stands right below. */}
+        <h3 className={finding ? undefined : "visually-hidden"}>{titleOf(claim)}</h3>
+        {/* A rule's finding is plain from the two sides. What an AI means needs its words. */}
+        {by === "ai" && finding && <p>{finding.explanation}</p>}
       </header>
       <Comparison claim={claim} source={source} />
-      <dl className="facts">
-        <div>
-          <dt>Verification</dt>
-          <dd>
-            {VERIFICATION[by].label}. {VERIFICATION[by].meaning}
-          </dd>
-        </div>
-        <div>
-          <dt>Confidence</dt>
-          <dd>{confidenceIn(claim)}</dd>
-        </div>
-        <div>
-          <dt>Claim type</dt>
-          <dd>{KIND_LABEL[kind]}</dd>
-        </div>
-      </dl>
       {children}
+      <details className="more">
+        <summary>How do we know?</summary>
+        {!(by === "ai" && finding) && <p>{finding?.explanation ?? CLASSIFICATION[result].meaning}</p>}
+        <p>
+          <strong>{VERIFICATION[by].label}.</strong> {VERIFICATION[by].meaning} {confidenceIn(claim)}
+        </p>
+        <p className="muted">Type of claim: {KIND_LABEL[kind]}</p>
+      </details>
     </article>
   );
 }
@@ -69,15 +65,15 @@ export function Comparison({ claim, source }: { claim: CaseClaim; source: Source
   return (
     <div className="versus-frame">
       <div className="versus" data-result={result}>
-        <section className="side">
+        <section className="side side-docs">
           <p className="side-title">
-            Expected <span>the docs say</span>
+            Your docs say
           </p>
           <Excerpt source={source} {...claim} about={finding?.title} />
         </section>
         <section className="side">
           <p className="side-title">
-            Actual <span>{result === "contradicted" ? "the code says" : "what was found"}</span>
+            {result === "contradicted" ? "Your code says" : "What we found"}
           </p>
           {evidence.length === 0 && <NoExcerpt claim={claim} />}
           {evidence.map((item) => (
@@ -95,7 +91,7 @@ function NoExcerpt({ claim }: { claim: CaseClaim }) {
     return (
       <p className="absence">
         <strong>{kind === "BEHAVIOR" ? "The AI found that the code agrees" : "A rule found a match"}</strong>
-        Code lines are kept only for contradictions and open questions, so there are none to show here.
+        Its lines are kept only when something is off.
       </p>
     );
   }
@@ -120,14 +116,16 @@ function EvidenceItem({ item, claim, source }: { item: CaseEvidence; claim: Case
   if (path && startLine && excerpt !== null) {
     return <Excerpt source={source} path={path} startLine={startLine} endLine={endLine ?? startLine} text={excerpt} about={claim.finding?.explanation} />;
   }
+  const isMissing = claim.outcome === "CONTRADICTED";
   return (
-    <p className="absence">
-      <strong>No match found</strong>
-      Searched {count(filesSearched ?? 0, "file")} for <span className="mono">{searchedFor}</span>.{" "}
-      {claim.outcome === "CONTRADICTED"
-        ? "Every file that could hold it was read, which is why a rule may call this a contradiction."
-        : "That alone does not prove it is missing."}
-    </p>
+    <div className="absence absence-pictured">
+      <Image src={`/raccoon/${isMissing ? "nothing" : "unsure"}.webp`} alt="" width={96} height={72} unoptimized />
+      <p>
+        <strong>{isMissing ? "Nothing there" : "Not found"}</strong>
+        Looked in {count(filesSearched ?? 0, "file")} for <span className="mono">{searchedFor}</span>.
+        {!isMissing && " That does not prove it is missing."}
+      </p>
+    </div>
   );
 }
 
@@ -165,13 +163,4 @@ function Excerpt({ source, path, startLine, endLine, text, about = "" }: Excerpt
       </pre>
     </figure>
   );
-}
-
-/** Where the implementation was looked at, in a few words. */
-export function foundAt({ finding, outcome }: CaseClaim): string {
-  const [first] = [...(finding?.evidence ?? [])].sort((a, b) => Number(b.path !== null) - Number(a.path !== null));
-  if (first?.path && first.startLine) return lineLabel(first.path, first.startLine, first.endLine ?? first.startLine);
-  if (first) return `no match in ${count(first.filesSearched ?? 0, "file")}`;
-  if (outcome === "CONSISTENT") return "matches the code";
-  return outcome === "INCONCLUSIVE" ? "no deciding code" : "not reviewed";
 }

@@ -11,7 +11,7 @@ import { withGitHub } from "../github/connection";
 import { readSnapshot } from "../github/snapshot";
 import { finishJob, MAX_ATTEMPTS, retryLater, type ClaimedJob } from "../jobs/queue";
 import { redact } from "./redact";
-import { saveResults, type AiReview } from "./save";
+import { finishCase, saveRuleResults, type AiReview } from "./save";
 
 const TEMPORARY = new Set(["GITHUB_UNAVAILABLE", "GITHUB_RATE_LIMITED"]);
 
@@ -50,9 +50,10 @@ async function attempt(job: ClaimedJob, aiDeadline: number): Promise<void> {
     return { snapshot: await readSnapshot(token, { fullName, defaultBranch, isPrivate, githubId }, target.commitSha), isPrivate };
   });
   const investigation = investigate(snapshot);
+  // Rules take seconds and the AI can take minutes, so nobody waits for the AI to see what the rules found.
+  if (!(await saveRuleResults(job, investigation))) return;
   // Private code never leaves for an AI service. Decided from what GitHub said a moment ago, not from our own copy.
-  if (isPrivate) return saveResults(job, investigation);
-  await saveResults(job, investigation, await reviewProse(ownerId, snapshot, investigation, aiDeadline));
+  await finishCase(job, isPrivate ? undefined : await reviewProse(ownerId, snapshot, investigation, aiDeadline));
 }
 
 /** Never throws: whatever goes wrong here, the results of the rules must still be saved. */
@@ -71,9 +72,9 @@ async function fail(job: ClaimedJob, failureReason: string): Promise<void> {
   const { ownerId, investigationId } = job;
   await withOwner(ownerId, async (tx) => {
     if (!(await finishJob(tx, job))) return;
-    await tx.investigation.update({
-      where: { id: investigationId, ownerId },
-      data: { status: "FAILED", failureReason, finishedAt: new Date() },
-    });
+    const { docsRead } = await tx.investigation.findFirstOrThrow({ where: { id: investigationId, ownerId } });
+    // What the rules found stays true when a later step fails.
+    const outcome = docsRead === null ? { status: "FAILED" as const, failureReason } : { status: "PARTIAL" as const };
+    await tx.investigation.update({ where: { id: investigationId, ownerId }, data: { ...outcome, finishedAt: new Date() } });
   });
 }

@@ -5,11 +5,11 @@ import { readQuery, type Outcome, type Totals } from "@/case/filter";
 import { ActionButton } from "@/components/ActionButton";
 import { CaseExplorer } from "@/components/case/CaseExplorer";
 import { Coverage } from "@/components/case/Coverage";
+import { Follow } from "@/components/case/Follow";
 import { RunView } from "@/components/case/RunView";
 import { verdictOn } from "@/components/case/summary";
 import { Masthead } from "@/components/Masthead";
 import { reactionTo } from "@/components/raccoon/mood";
-import { count } from "@/count";
 import { onDay } from "@/dates";
 import { groq } from "@/server/ai/groq";
 import { requirePageUser } from "@/server/auth/session";
@@ -46,9 +46,8 @@ const STATUS_LABEL = {
 export default async function CasePage({ params, searchParams }: Props) {
   const user = await requirePageUser();
   const investigation = await load(user.id, (await params).id);
-  const { id, status, repository, commitSha, createdAt, finishedAt, counts, aiCounts, unanswered, toFix } = investigation;
+  const { id, status, repository, commitSha, createdAt, finishedAt, counts, aiCounts, unanswered, toFix, hasResults } = investigation;
   const isRunning = status === "QUEUED" || status === "RUNNING";
-  const hasResults = status === "SUCCEEDED" || status === "PARTIAL";
   const totals = Object.fromEntries(Object.entries(counts).map(([name, n]) => [name, n + aiCounts[name as Outcome]])) as Totals;
   return (
     <>
@@ -61,57 +60,59 @@ export default async function CasePage({ params, searchParams }: Props) {
             <span className="visually-hidden">Commit </span>
             {commitSha.slice(0, 7)}
           </a>
-          <span>{finishedAt && !isRunning ? `Finished ${onDay(finishedAt)}` : `Opened ${onDay(createdAt)}`}</span>
+          {!isRunning && <span className="muted">{onDay(finishedAt ?? createdAt)}</span>}
         </p>
         <h1 className="case-title">{repository.fullName}</h1>
-        {hasResults && <p className="verdict">{verdictOn(totals)}</p>}
+        {/* A number of contradictions needs no words: it is on the tab below. */}
+        {hasResults && !isRunning && totals.contradicted === 0 && <p className="verdict">{verdictOn(totals)}</p>}
         {status === "FAILED" && (
           <p className="verdict" role="alert">
             This case could not be finished. {investigation.failureReason}
           </p>
         )}
-        {!isRunning && (
+        {(hasResults || !isRunning) && (
           // The key gives a new case fresh buttons when "Investigate again" leads from one case to the next.
           <div className="actions" key={id}>
             {hasResults && unanswered + toFix > 0 && (
-              <Link className={unanswered > 0 ? "button button-primary" : "button"} href={`/cases/${id}/review`}>
-                {unanswered > 0 ? `Review ${count(unanswered, "contradiction")}` : "Open your fix list"}
+              <Link className="button" href={`/cases/${id}/review`}>
+                {unanswered > 0 ? "One at a time" : "Open your fix list"}
               </Link>
             )}
-            {hasResults && (
+            {hasResults && !isRunning && (
               // A plain link: this address is a download, so it must not be prefetched.
               <a className="button" href={`/api/investigations/${id}/report`} download>
                 Download report
               </a>
             )}
-            <ActionButton
-              url="/api/investigations"
-              method="POST"
-              body={{ githubId: repository.githubId }}
-              busyLabel="Opening case"
-              openCase
-              isPrimary={status === "FAILED"}
-            >
-              Investigate again
-            </ActionButton>
+            {!isRunning && (
+              <ActionButton
+                url="/api/investigations"
+                method="POST"
+                body={{ githubId: repository.githubId }}
+                busyLabel="Opening case"
+                openCase
+                isPrimary={status === "FAILED"}
+              >
+                Investigate again
+              </ActionButton>
+            )}
           </div>
         )}
       </Masthead>
       <div className="page">
+        {isRunning && hasResults && <Follow id={id} hasResults readsProse={!proseSkipped(repository.isPrivate)} />}
         {hasResults ? (
           <Results ownerId={user.id} investigation={investigation} totals={totals} query={await searchParams} />
         ) : (
-          <RunView id={id} run={investigation.run} openedAt={createdAt.toISOString()} proseSkipped={proseSkipped(repository.isPrivate)} />
+          <RunView id={id} run={investigation.run} openedAt={createdAt.toISOString()} />
         )}
       </div>
     </>
   );
 }
 
-function proseSkipped(isPrivate: boolean): string | undefined {
-  if (isPrivate) return "Private code is never sent to an AI service.";
-  return groq() ? undefined : "No AI service is set up on this server.";
-}
+/** Why the AI will not read this case is explained with the results. */
+const proseSkipped = (isPrivate: boolean) => isPrivate || !groq();
 
 interface ResultsProps {
   ownerId: string;
@@ -126,7 +127,7 @@ async function Results({ ownerId, investigation, totals, query }: ResultsProps) 
   const { summary, gap } = proseCoverage(investigation);
   return (
     <>
-      {gap && <p className="notice">{gap} Investigate again later to continue where this case stopped.</p>}
+      {gap && <p className="notice">{gap} Investigate again later to continue.</p>}
       <CaseExplorer
         key={id}
         path={`/cases/${id}`}
@@ -135,7 +136,7 @@ async function Results({ ownerId, investigation, totals, query }: ResultsProps) 
         view={view}
         filter={filter}
         result={await listClaims(ownerId, id, view, page, filter)}
-        canAnswer
+        unanswered={investigation.unanswered}
         initialClaim={typeof query.claim === "string" ? query.claim : undefined}
       />
       <Coverage
@@ -143,7 +144,7 @@ async function Results({ ownerId, investigation, totals, query }: ResultsProps) 
         docsRead={docsRead ?? 0}
         filesRead={filesRead ?? 0}
         filesSkipped={filesSkipped ?? 0}
-        prose={summary}
+        prose={investigation.finishedAt ? summary : undefined}
       />
       <p className="print-only">This page shows one part of the case. The downloaded report lists every contradiction.</p>
     </>

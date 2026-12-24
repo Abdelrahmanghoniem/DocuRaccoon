@@ -31,9 +31,9 @@ export function stepsOf({ status, attempts, isWaitingToRetry }: Run): Step[] {
   const run: StepState = isDone ? "completed" : status === "FAILED" ? "failed" : status === "QUEUED" || isWaitingToRetry ? "waiting" : "investigating";
   return [
     { title: "Case opened", detail: "The newest commit is pinned. Everything is checked against it.", state: "completed" },
-    { title: "Investigation", detail: runDetail(run, attempts, isWaitingToRetry), state: run },
+    { title: "Investigating", detail: runDetail(run, attempts, isWaitingToRetry), state: run },
     {
-      title: "Report",
+      title: "Results",
       detail: isDone ? "Every finding is ready to review." : status === "FAILED" ? "There are no results to show." : "Opens here by itself when the run ends.",
       state: isDone ? "completed" : status === "FAILED" ? "failed" : "waiting",
     },

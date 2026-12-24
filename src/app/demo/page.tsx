@@ -3,7 +3,6 @@ import Link from "next/link";
 import { readQuery, selectClaims, outcomeOf, type Outcome } from "@/case/filter";
 import { CaseExplorer } from "@/components/case/CaseExplorer";
 import { Coverage } from "@/components/case/Coverage";
-import { verdictOn } from "@/components/case/summary";
 import { Masthead } from "@/components/Masthead";
 import { Topbar } from "@/components/Topbar";
 import { DEMO_CASE, DEMO_SOURCE } from "@/demo/case";
@@ -51,14 +50,10 @@ export default async function DemoPage({ searchParams }: { searchParams: Promise
             </a>
           </p>
           <h1 className="case-title">The sample shop</h1>
-          <p className="verdict">{verdictOn(TOTALS)}</p>
-          <p>
-            A small web shop we planted in our own repository, with a README that lies. The findings are what the rule engine
-            reported, untouched. No AI took part.
-          </p>
+          <p className="muted">A made-up shop with a README that lies. The findings are real, and no AI took part.</p>
           <div className="actions">
-            <Link className="button button-primary" href="/demo/review">
-              Try a review
+            <Link className="button" href="/demo/review">
+              One at a time
             </Link>
           </div>
         </Masthead>
@@ -70,6 +65,8 @@ export default async function DemoPage({ searchParams }: { searchParams: Promise
             view={view}
             filter={filter}
             result={{ claims, page: 1, pages: 1, total: claims.length }}
+            unanswered={TOTALS.contradicted}
+            isPractice
             initialClaim={typeof query.claim === "string" ? query.claim : undefined}
           />
           <Coverage claims={DEMO_CASE.claims.length} docsRead={DEMO_CASE.docsRead} filesRead={DEMO_CASE.filesRead} filesSkipped={DEMO_CASE.filesSkipped} />

@@ -14,8 +14,8 @@ export default async function ReviewPage({ params }: { params: Promise<{ id: str
     if (error instanceof AppError && error.code === "NOT_FOUND") notFound();
     throw error;
   });
-  const { status, repository, commitSha } = investigation;
-  if (status !== "SUCCEEDED" && status !== "PARTIAL") notFound();
+  const { hasResults, repository, commitSha } = investigation;
+  if (!hasResults) notFound();
   const claims = await listToReview(user.id, id);
   return (
     <div className="page" data-scene="dawn">

@@ -118,8 +118,9 @@ phones, with reduced motion, or without WebGL, still pictures take its place. "H
 ## Reading a case
 
 Every claim is **Contradicted**, **Consistent** or **Inconclusive**, and says who stands behind that: **Rule verified**,
-**AI assessed** or **Not verified**. Search, filter, and select a finding to see what the docs say beside what the code
-says, with links to the exact lines of the commit. "Download report" gives one Markdown file, ready for an issue.
+**AI assessed** or **Not verified**. Select a finding to see what the docs say beside what the code says, and answer the
+question below it to move on to the next. "How do we know?" has the reasoning. Both
+sides link to the exact lines of the commit. "Download report" gives one Markdown file, ready for an issue.
 
 **Review** goes through the contradictions one at a time, in plain words, with one question: is this a real mistake? What
 you confirm becomes a fix list you can copy into an issue. A false alarm leaves the counts and stays away in later cases
@@ -138,6 +139,10 @@ is reported, for you to judge, and plants false statements in the docs to count 
 Opening a case stores a job. The request that opened it starts the work after answering, and the case page keeps asking
 the server to continue, so a run whose server stopped is picked up again after five and a half minutes. A daily sweep finishes
 cases nobody is watching. A job gets three attempts, then the case fails with a reason.
+
+Results are stored in two steps. What the rules found is there within seconds and can be read and answered right away. What
+the AI finds joins it later, because the free plan makes the AI wait between requests. If the AI step fails for good, the
+results of the rules stay.
 
 ## How the AI judge works
 

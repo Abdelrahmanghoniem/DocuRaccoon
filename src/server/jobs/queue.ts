@@ -45,6 +45,11 @@ export async function finishJob(tx: Tx, { id, leaseToken }: ClaimedJob): Promise
   return (await tx.job.deleteMany({ where: { id, leaseToken } })).count === 1;
 }
 
+/** Whether this worker still has the job. Keeps others from taking it until the transaction ends. */
+export async function holdsJob(tx: Tx, { id, leaseToken }: ClaimedJob): Promise<boolean> {
+  return (await tx.job.updateMany({ where: { id, leaseToken }, data: { leaseToken } })).count === 1;
+}
+
 export async function retryLater({ id, leaseToken, attempts }: ClaimedJob): Promise<void> {
   await db().$executeRaw`
     UPDATE "Job" SET "leaseToken" = NULL, "availableAt" = now() + make_interval(secs => ${RETRY_SECONDS * attempts}::int)

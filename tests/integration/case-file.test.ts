@@ -68,10 +68,10 @@ describe("views", () => {
         })),
       }),
     );
-    const seen = await Promise.all([1, 2].map((page) => listClaims(user.id, id, "not-reviewed", page)));
-    expect(seen.map(({ claims }) => claims.length)).toEqual([25, 5]);
+    const seen = await Promise.all([1, 2, 3].map((page) => listClaims(user.id, id, "not-reviewed", page)));
+    expect(seen.map(({ claims }) => claims.length)).toEqual([12, 12, 6]);
     expect(new Set(seen.flatMap(({ claims }) => claims.map((claim) => claim.id))).size).toBe(30);
-    for (const [asked, given] of [[0, 1], [-3, 1], [NaN, 1], [1e30, 2], [1.5, 1]] as const) {
+    for (const [asked, given] of [[0, 1], [-3, 1], [NaN, 1], [1e30, 3], [1.5, 1]] as const) {
       expect((await listClaims(user.id, id, "not-reviewed", asked)).page).toBe(given);
     }
   });

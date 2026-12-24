@@ -8,7 +8,8 @@ import { withOwner } from "../db/owner";
 import { errors } from "../errors";
 
 const RECENT_LIMIT = 50;
-const PAGE_SIZE = 25;
+/** Fits on a screen, so nobody has to scroll through a long list. */
+const PAGE_SIZE = 12;
 const REPORT_LIMIT = 500;
 
 const DISMISSED = { outcome: "CONTRADICTED", answer: "DOCS_RIGHT" } satisfies Prisma.ClaimWhereInput;
@@ -119,8 +120,10 @@ export async function getInvestigation(ownerId: string, id: string) {
       dismissed,
     } satisfies Totals;
   };
+  // Stored together with the results of the rules, which arrive before those of the AI.
+  const hasResults = investigation.docsRead !== null;
   // Kept apart, so an AI opinion is never counted among what the rules proved.
-  return { ...investigation, run, unanswered, toFix, counts: countWhere(false), aiCounts: countWhere(true) };
+  return { ...investigation, run, hasResults, unanswered, toFix, counts: countWhere(false), aiCounts: countWhere(true) };
 }
 
 /** Same meaning as verificationOf(). */

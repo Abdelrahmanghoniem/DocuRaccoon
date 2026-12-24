@@ -4,8 +4,12 @@ import { withOwner } from "@/server/db/owner";
 import { encrypt } from "@/server/encryption";
 import { reserve, settle } from "@/server/ai/usage";
 import { getReport } from "@/server/investigations/case-file";
+import { setAnswer } from "@/server/investigations/answer";
+import { runJob } from "@/server/investigations/run";
+import { saveRuleResults } from "@/server/investigations/save";
 import { openInvestigation } from "@/server/investigations/service";
 import { advanceInvestigation } from "@/server/jobs/advance";
+import { claimJob } from "@/server/jobs/queue";
 import { createUser } from "./fixtures";
 import { GitHubStub, type AiQuestion } from "./github-stub";
 
@@ -161,6 +165,52 @@ describe("requests", () => {
       };
       visit(json_schema.schema);
     }
+  });
+});
+
+describe("while the AI works", () => {
+  const withWrongScript = () => {
+    github.files["README.md"] += "\nRun `npm run missing`.\n";
+    github.files["package.json"] = '{ "scripts": { "build": "tsc" } }';
+  };
+
+  it("the results of the rules are there already, and answers given meanwhile stay", async () => {
+    withWrongScript();
+    const { id } = await openInvestigation(userId, String(github.id));
+    let during: Promise<Awaited<ReturnType<typeof getReport>>> | undefined;
+    github.useAi((question) => {
+      during ??= getReport(userId, id).then(async (report) => {
+        await setAnswer(userId, report.contradictions[0]!.claim.id, "DOCS_WRONG");
+        return report;
+      });
+      return judge(question);
+    });
+    const realFetch = globalThis.fetch;
+    // The AI answers only after somebody has read the case.
+    vi.stubGlobal("fetch", async (...request: Parameters<typeof fetch>) => {
+      const response = await realFetch(...request);
+      await during;
+      return response;
+    });
+    await advanceInvestigation(userId, id, Date.now() + 60_000);
+    expect(await during).toMatchObject({ status: "RUNNING", hasResults: true, counts: { contradicted: 1 }, aiCounts: { contradicted: 0 } });
+    const after = await getReport(userId, id);
+    expect(after).toMatchObject({ status: "SUCCEEDED", counts: { contradicted: 1 }, aiCounts: { contradicted: 1 } });
+    expect(after.contradictions.find(({ claim }) => claim.kind === "SCRIPT")!.claim.answer).toBe("DOCS_WRONG");
+  });
+
+  it("a second attempt adds nothing twice, and a failure keeps what the rules found", async () => {
+    withWrongScript();
+    const { id } = await openInvestigation(userId, String(github.id));
+    const { results, coverage } = { results: [], coverage: { docsRead: 1, filesRead: 3, filesSkipped: 0 } };
+    const first = (await claimJob({ ownerId: userId, investigationId: id }))!;
+    expect(await saveRuleResults(first, { results, coverage })).toBe(true);
+    await db().job.updateMany({ data: { availableAt: new Date(0) } });
+    const second = (await claimJob({ ownerId: userId, investigationId: id }))!;
+    expect(await saveRuleResults(first, { results, coverage })).toBe(false);
+    github.overrides["/repositories/"] = () => new Response(null, { status: 404 });
+    await runJob(second, Date.now());
+    expect(await getReport(userId, id)).toMatchObject({ status: "PARTIAL", hasResults: true, failureReason: null, counts: { contradicted: 0 } });
   });
 });
 

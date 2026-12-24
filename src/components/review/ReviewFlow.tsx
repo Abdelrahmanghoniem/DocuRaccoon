@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useRef, useState } from "react";
-import { confidenceIn, verificationOf } from "@/case/classification";
+import { verificationOf } from "@/case/classification";
 import type { CaseClaim } from "@/case/claim";
 import { fixList } from "@/case/fix-list";
 import { PLAIN } from "@/case/plain";
@@ -79,14 +79,14 @@ export function ReviewFlow({ claims: loaded, source, backTo, isPractice = false 
       <article className="review-card" key={claim.id}>
         <header>
           <p className="badges">
-            <VerificationBadge by={verificationOf(claim)} />
+            {verificationOf(claim) === "ai" && <VerificationBadge by="ai" />}
             {finding && <SeverityTag severity={finding.severity} />}
           </p>
           <h1 ref={top} tabIndex={-1}>
             {titleOf(claim)}
           </h1>
           <p className="review-lead">
-            {finding?.explanation} {PLAIN[kind].matters}
+            {verificationOf(claim) === "ai" && finding?.explanation} {PLAIN[kind].matters}
           </p>
         </header>
         <Comparison claim={claim} source={source} />
@@ -94,10 +94,6 @@ export function ReviewFlow({ claims: loaded, source, backTo, isPractice = false 
           <div>
             <dt>How to fix it</dt>
             <dd>{PLAIN[kind].fix}</dd>
-          </div>
-          <div>
-            <dt>How sure we are</dt>
-            <dd>{confidenceIn(claim)}</dd>
           </div>
         </dl>
       </article>

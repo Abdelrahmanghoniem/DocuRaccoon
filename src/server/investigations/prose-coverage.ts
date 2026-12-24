@@ -22,7 +22,7 @@ export function proseCoverage({ status, aiCounts, aiModel, statementsFound, repo
     summary: parts.join(" "),
     gap:
       notReviewed > 0
-        ? `${count(notReviewed, "statement")} on the shortlist ${notReviewed === 1 ? "was" : "were"} not reviewed. The free AI plan covers only a few at a time, and sometimes the service does not answer.`
+        ? `The AI did not get to ${count(notReviewed, "statement")}.`
         : undefined,
   };
 }

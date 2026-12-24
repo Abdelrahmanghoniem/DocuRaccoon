@@ -1,9 +1,7 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useState } from "react";
 import type { CaseClaim } from "@/case/claim";
-import { saveAnswer } from "./save-answer";
 
 type Answer = NonNullable<CaseClaim["answer"]>;
 
@@ -22,24 +20,22 @@ const ABOUT_THE_DOCS = {
   ],
 } as const;
 
+interface PickerProps {
+  claim: CaseClaim;
+  /** Stores the answer, or takes it back. Gives the problem in words when that did not work. */
+  onAnswer: (answer: Answer | null) => Promise<string | undefined>;
+}
+
 /** Lets the user correct a result. Choosing the same answer again takes it back. */
-export function AnswerPicker({ claim, focusAfter }: { claim: CaseClaim; focusAfter: string }) {
-  const router = useRouter();
-  const [busy, setBusy] = useState<Answer>();
+export function AnswerPicker({ claim, onAnswer }: PickerProps) {
+  const [isBusy, setIsBusy] = useState(false);
   const [problem, setProblem] = useState<string>();
-  const isContradiction = claim.outcome === "CONTRADICTED";
-  const { question, options } = isContradiction ? ABOUT_A_MISTAKE : ABOUT_THE_DOCS;
+  const { question, options } = claim.outcome === "CONTRADICTED" ? ABOUT_A_MISTAKE : ABOUT_THE_DOCS;
 
   async function choose(answer: Answer) {
-    setBusy(answer);
-    const next = claim.answer === answer ? null : answer;
-    const failure = await saveAnswer(claim.id, next);
-    setProblem(failure);
-    setBusy(undefined);
-    if (failure) return;
-    // A false alarm moves to another list, and its buttons go with it.
-    if (isContradiction && (claim.answer === "DOCS_RIGHT") !== (next === "DOCS_RIGHT")) document.getElementById(focusAfter)?.focus();
-    router.refresh();
+    setIsBusy(true);
+    setProblem(await onAnswer(claim.answer === answer ? null : answer));
+    setIsBusy(false);
   }
 
   return (
@@ -47,14 +43,7 @@ export function AnswerPicker({ claim, focusAfter }: { claim: CaseClaim; focusAft
       <p>{question}</p>
       <div className="actions">
         {options.map(([answer, text]) => (
-          <button
-            key={answer}
-            type="button"
-            className="button button-small"
-            aria-pressed={claim.answer === answer}
-            disabled={busy !== undefined}
-            onClick={() => choose(answer)}
-          >
+          <button key={answer} type="button" className="button" aria-pressed={claim.answer === answer} disabled={isBusy} onClick={() => choose(answer)}>
             {text}
           </button>
         ))}
@@ -64,11 +53,6 @@ export function AnswerPicker({ claim, focusAfter }: { claim: CaseClaim; focusAft
           {problem}
         </p>
       )}
-      <p className="muted">
-        {isContradiction
-          ? "Remembered for this repository until the docs or the code change."
-          : "Kept with this case. The result above stays as it was found."}
-      </p>
     </div>
   );
 }

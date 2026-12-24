@@ -35,8 +35,8 @@ Updated 2026-12-24.
 - One case considers 24 statements and reviews at most 12 new ones, because the free plan allows 8,000 tokens a minute.
 - Changelogs, plans, tests, examples and tool folders such as `.agents` are not treated as documentation.
 
-- The redesign shows only what the server knows. Results are stored once, at the end of a run, so there is no percentage
-  and no result per check while a case runs.
+- The redesign shows only what the server knows. Results are stored twice in a run, first the rules' and then the AI's, so
+  there is no percentage and no result per check while a case runs.
 - The demo is the engine's committed output, not a live run, so it needs no database and cannot be abused.
 - The 3D raccoon only shows states the server reported. Its moods are tested like any other claim we make.
 - Pages are rendered per request, because the security policy needs a new nonce each time.
