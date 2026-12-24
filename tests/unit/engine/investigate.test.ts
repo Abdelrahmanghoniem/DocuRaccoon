@@ -174,3 +174,30 @@ describe("script commands", () => {
     expect(Date.now() - started).toBeLessThan(5_000);
   });
 });
+
+// Each of these was a false alarm on a real repository. See docs/accuracy.md.
+describe("lessons from real repositories", () => {
+  it("does not take a placeholder for a file, but still checks real names in capitals", () => {
+    const files = {
+      "CONTRIBUTING.md": "`server/providers/PROVIDER_NAME.js` is the heart of it.\n\nRead `docs/CODE_OF_CONDUCT.md`.",
+      "server/providers/mail.js": "",
+      "docs/a.md": "",
+    };
+    expect(outcomes(repo(files))).toEqual(["CONTRADICTED CONTRIBUTING.md:3"]);
+  });
+
+  it("does not check the links of a form to fill in", () => {
+    const form = "| ![Before](image-link) |";
+    expect(outcomes(repo({ ".github/PULL_REQUEST_TEMPLATE.md": form, ".github/ISSUE_TEMPLATE/bug.md": form }))).toEqual([]);
+  });
+
+  it("does not report a variable the docs already call unused", () => {
+    expect(outcomes(repo({ "README.md": "The variable `OLD_LIMIT` in `.env` is **not referenced by any** code.", "a.ts": "" }))).toEqual([]);
+  });
+
+  it("counts a prerelease as its release", () => {
+    const at = (version: string) => outcomes(repo({ "README.md": `Built with Next.js ${version}.`, "package.json": manifest({ dependencies: { next: "13.3.2-canary.13" } }) }));
+    expect(at("13")).toEqual(["CONSISTENT README.md:1"]);
+    expect(at("14")).toEqual(["CONTRADICTED README.md:1"]);
+  });
+});

@@ -22,7 +22,7 @@ export function checkVersion(claim: ClaimOf<"VERSION">, facts: Facts, snapshot: 
     return inconclusive(title, `package.json does not declare a comparable ${subject.label} version.`);
   }
   // "18" covers every 18.x release, so it only conflicts when no such release is allowed.
-  if (usable.some(({ range }) => semver.intersects(version, range))) return CONSISTENT;
+  if (usable.some(({ range }) => semver.intersects(version, range, { includePrerelease: true }))) return CONSISTENT;
   // Asking readers for a newer runtime than the minimum is stricter, not wrong.
   if (isNode && usable.every(({ range }) => semver.gt(semver.coerce(version)!, semver.minVersion(range)!))) return CONSISTENT;
 

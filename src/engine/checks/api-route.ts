@@ -12,9 +12,15 @@ function matches(documented: string[], actual: string[]): boolean {
   return documented.length === actual.length && actual.every((segment, i) => segment === documented[i] || isParameter(segment));
 }
 
-/** Docs often leave out a shared prefix such as /api, and routers may be mounted under one. */
+/**
+ * Docs often leave out a shared prefix such as /api, and routers may be mounted under one. What is left must share a
+ * word: "/:id" on its own fits the end of every route and proves nothing.
+ */
 function matchesWithPrefix(documented: string[], actual: string[]): boolean {
-  return matches(documented, actual.slice(-documented.length)) || matches(documented.slice(-actual.length), actual);
+  if (matches(documented, actual)) return true;
+  const length = Math.min(documented.length, actual.length);
+  const [written, found] = [documented.slice(-length), actual.slice(-length)];
+  return length > 0 && matches(written, found) && found.some((segment, i) => segment === written[i] && !isParameter(segment));
 }
 
 export function checkApiRoute({ method, route }: ClaimOf<"API_ROUTE">, facts: Facts, snapshot: Snapshot): CheckResult {

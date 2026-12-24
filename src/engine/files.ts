@@ -40,8 +40,11 @@ const CODE = /\.([cm]?[jt]sx?|vue|svelte|astro)$/;
 // Tool folders such as .agents hold third-party instructions. .github holds the project's own docs.
 const TOOLING = /(^|\/)\.(?!github\/)[^/]+\//;
 
+// Forms to fill in. Their links and paths are examples.
+const FORM = /(^|\/)(pull_request_template|issue_template)(\.mdx?$|\/)/i;
+
 export const isDocumentation = ({ path }: SourceFile) =>
-  /\.mdx?$/i.test(path) && !TOOLING.test(path) && !SAMPLE.test(path) && !HISTORICAL.test(path);
+  /\.mdx?$/i.test(path) && !TOOLING.test(path) && !FORM.test(path) && !SAMPLE.test(path) && !HISTORICAL.test(path);
 // Below these folders, "templates" or "examples" is a feature of the product, such as the route /api/templates.
 const SOURCE_ROOT = /(^|\/)(src|app|pages|routes|server)\/.*$/;
 export const isCode = (path: string) => CODE.test(path) && !SAMPLE.test(path.replace(SOURCE_ROOT, "$1"));

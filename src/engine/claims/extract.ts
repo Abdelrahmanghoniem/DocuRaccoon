@@ -8,6 +8,8 @@ type Located = { target: ClaimTarget; line: number };
 // The docs themselves say the statement is not about the present.
 export const NOT_CURRENT =
   /\b(removed|deprecated|no longer|renamed|instead of|previously|formerly|legacy|unused|planned|coming soon|todo|not yet|future|upgrad\w*|migrat\w+ from|used to)\b/i;
+// The docs agree that the code does not use it, so there is nothing to contradict.
+const SAID_TO_BE_UNUSED = /\b(?:not|isn't|aren't|never)\s+(?:yet\s+|currently\s+|actually\s+)?(?:referenced|read|used|implemented)\b/i;
 // The reader is asked to make the file, or it is only an illustration.
 const HYPOTHETICAL = /\b(creat\w*|generat\w*|add an?|new file|outputs?|writes?|written|for example|e\.g\.|such as|your|like)\b/i;
 const SHELL = new Set(["", "sh", "bash", "shell", "zsh", "console", "terminal", "powershell", "ps1", "cmd"]);
@@ -45,6 +47,8 @@ function environmentVariables(document: Document): Located[] {
 
 const PATH_MENTION = /^(?:\.\/)?[\w@.()[\]-]+(?:\/[\w@.()[\]-]+)+\.[A-Za-z][A-Za-z0-9]{0,4}$/;
 const PLACEHOLDER = /(^|\/)(path|your|my|foo|bar|example|some)[^/]*\//i;
+/** src/PROVIDER_NAME.js stands for any provider. Documents such as CODE_OF_CONDUCT.md really have such names. */
+const PLACEHOLDER_FILE = /(^|\/)[A-Z]+(_[A-Z]+)+\.(?!mdx?$)\w+$/;
 
 function filePaths(document: Document): Located[] {
   const directory = directoryOf(document.path);
@@ -67,7 +71,7 @@ function filePaths(document: Document): Located[] {
     }
     if (fragment.type !== "inlineCode") return [];
     const written = fragment.value.trim().replace(/:\d+(-\d+)?$/, "");
-    if (!PATH_MENTION.test(written) || PLACEHOLDER.test(written) || HYPOTHETICAL.test(fragment.context)) return [];
+    if (!PATH_MENTION.test(written) || PLACEHOLDER.test(written) || PLACEHOLDER_FILE.test(written) || HYPOTHETICAL.test(fragment.context)) return [];
     return claim(written, [resolvePath("", written), resolvePath(directory, written)], fragment.line);
   });
 }
@@ -169,10 +173,15 @@ function identity(target: ClaimTarget): string {
 /** Reads one document. A repeated statement is reported once, where it first appears. */
 export function extractClaims(file: SourceFile): Claim[] {
   const document = parseDocument(file);
-  const current = document.fragments.filter((fragment) => !NOT_CURRENT.test(`${fragment.context} ${fragment.heading}`));
+  const current = document.fragments.filter(
+    ({ context, heading }) => !NOT_CURRENT.test(`${context} ${heading}`) && !SAID_TO_BE_UNUSED.test(context),
+  );
   const view = { ...document, fragments: current };
+  const unused = document.fragments.filter(({ type, context }) => type === "inlineCode" && SAID_TO_BE_UNUSED.test(context)).map(({ value }) => value);
   const claims = new Map<string, Claim>();
   for (const { target, line } of [scripts, environmentVariables, filePaths, apiRoutes, versions].flatMap((read) => read(view))) {
+    // Said once is enough for the whole document.
+    if (target.kind === "ENV_VAR" && unused.includes(target.name)) continue;
     const id = identity(target);
     if (claims.has(id)) continue;
     const text = document.lines[line - 1]?.trim() ?? "";
