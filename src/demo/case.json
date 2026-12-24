@@ -1,0 +1,339 @@
+{
+  "docsRead": 2,
+  "filesRead": 8,
+  "filesSkipped": 0,
+  "claims": [
+    {
+      "id": "claim-4",
+      "kind": "SCRIPT",
+      "outcome": "CONTRADICTED",
+      "text": "npm run db:migrate",
+      "path": "README.md",
+      "startLine": 13,
+      "endLine": 13,
+      "finding": {
+        "id": "claim-4-finding",
+        "verdict": "VERIFIED",
+        "severity": "HIGH",
+        "title": "Script \"db:migrate\" does not exist",
+        "explanation": "No package.json defines a \"db:migrate\" script.",
+        "dismissedAt": null,
+        "evidence": [
+          {
+            "id": "claim-4-evidence-1",
+            "path": null,
+            "startLine": null,
+            "endLine": null,
+            "excerpt": null,
+            "searchedFor": "script \"db:migrate\"",
+            "filesSearched": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "claim-10",
+      "kind": "API_ROUTE",
+      "outcome": "CONTRADICTED",
+      "text": "- `DELETE /api/orders/:id` cancels an order.",
+      "path": "README.md",
+      "startLine": 28,
+      "endLine": 28,
+      "finding": {
+        "id": "claim-10-finding",
+        "verdict": "VERIFIED",
+        "severity": "HIGH",
+        "title": "DELETE /api/orders/:id is not implemented",
+        "explanation": "The route exists, but it only handles GET, PATCH.",
+        "dismissedAt": null,
+        "evidence": [
+          {
+            "id": "claim-10-evidence-1",
+            "path": null,
+            "startLine": null,
+            "endLine": null,
+            "excerpt": null,
+            "searchedFor": "handler for DELETE /api/orders/:id",
+            "filesSearched": 5
+          },
+          {
+            "id": "claim-10-evidence-2",
+            "path": "src/app/api/orders/[id]/route.ts",
+            "startLine": 3,
+            "endLine": 3,
+            "excerpt": "export async function GET() {",
+            "searchedFor": null,
+            "filesSearched": null
+          },
+          {
+            "id": "claim-10-evidence-3",
+            "path": "src/app/api/orders/[id]/route.ts",
+            "startLine": 7,
+            "endLine": 7,
+            "excerpt": "export const PATCH = cancel;",
+            "searchedFor": null,
+            "filesSearched": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "claim-11",
+      "kind": "API_ROUTE",
+      "outcome": "CONTRADICTED",
+      "text": "- `POST /api/refunds` refunds an order.",
+      "path": "README.md",
+      "startLine": 29,
+      "endLine": 29,
+      "finding": {
+        "id": "claim-11-finding",
+        "verdict": "VERIFIED",
+        "severity": "HIGH",
+        "title": "POST /api/refunds is not implemented",
+        "explanation": "No handler in the repository matches /api/refunds.",
+        "dismissedAt": null,
+        "evidence": [
+          {
+            "id": "claim-11-evidence-1",
+            "path": null,
+            "startLine": null,
+            "endLine": null,
+            "excerpt": null,
+            "searchedFor": "handler for POST /api/refunds",
+            "filesSearched": 5
+          }
+        ]
+      }
+    },
+    {
+      "id": "claim-1",
+      "kind": "VERSION",
+      "outcome": "CONTRADICTED",
+      "text": "Built with Next.js 15 and React 19.",
+      "path": "README.md",
+      "startLine": 3,
+      "endLine": 3,
+      "finding": {
+        "id": "claim-1-finding",
+        "verdict": "VERIFIED",
+        "severity": "MEDIUM",
+        "title": "Next.js 15 does not match the declared version",
+        "explanation": "The documentation says 15, but package.json uses ^16.1.0.",
+        "dismissedAt": null,
+        "evidence": [
+          {
+            "id": "claim-1-evidence-1",
+            "path": "package.json",
+            "startLine": 10,
+            "endLine": 10,
+            "excerpt": "    \"next\": \"^16.1.0\",",
+            "searchedFor": null,
+            "filesSearched": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "claim-3",
+      "kind": "VERSION",
+      "outcome": "CONTRADICTED",
+      "text": "Node 18 or newer.",
+      "path": "README.md",
+      "startLine": 7,
+      "endLine": 7,
+      "finding": {
+        "id": "claim-3-finding",
+        "verdict": "VERIFIED",
+        "severity": "MEDIUM",
+        "title": "Node.js 18 does not match the declared version",
+        "explanation": "The documentation says 18, but package.json requires >=20.9.",
+        "dismissedAt": null,
+        "evidence": [
+          {
+            "id": "claim-3-evidence-1",
+            "path": "package.json",
+            "startLine": 3,
+            "endLine": 3,
+            "excerpt": "  \"engines\": { \"node\": \">=20.9\" },",
+            "searchedFor": null,
+            "filesSearched": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "claim-6",
+      "kind": "ENV_VAR",
+      "outcome": "CONTRADICTED",
+      "text": "| `MAIL_FROM` | Sender of order emails |",
+      "path": "README.md",
+      "startLine": 21,
+      "endLine": 21,
+      "finding": {
+        "id": "claim-6-finding",
+        "verdict": "VERIFIED",
+        "severity": "MEDIUM",
+        "title": "MAIL_FROM is never read",
+        "explanation": "Nothing in the repository's code or configuration uses MAIL_FROM.",
+        "dismissedAt": null,
+        "evidence": [
+          {
+            "id": "claim-6-evidence-1",
+            "path": null,
+            "startLine": null,
+            "endLine": null,
+            "excerpt": null,
+            "searchedFor": "MAIL_FROM",
+            "filesSearched": 6
+          }
+        ]
+      }
+    },
+    {
+      "id": "claim-13",
+      "kind": "FILE_PATH",
+      "outcome": "CONTRADICTED",
+      "text": "Totals are computed in `src/lib/totals.ts`. Tax rules live in `src/lib/tax.ts`.",
+      "path": "README.md",
+      "startLine": 31,
+      "endLine": 31,
+      "finding": {
+        "id": "claim-13-finding",
+        "verdict": "VERIFIED",
+        "severity": "LOW",
+        "title": "src/lib/tax.ts does not exist",
+        "explanation": "No file or folder has this path.",
+        "dismissedAt": null,
+        "evidence": [
+          {
+            "id": "claim-13-evidence-1",
+            "path": null,
+            "startLine": null,
+            "endLine": null,
+            "excerpt": null,
+            "searchedFor": "src/lib/tax.ts",
+            "filesSearched": 8
+          }
+        ]
+      }
+    },
+    {
+      "id": "claim-14",
+      "kind": "FILE_PATH",
+      "outcome": "CONTRADICTED",
+      "text": "See the [deployment guide](docs/deploy.md) and the [API guide](docs/api.md).",
+      "path": "README.md",
+      "startLine": 32,
+      "endLine": 32,
+      "finding": {
+        "id": "claim-14-finding",
+        "verdict": "VERIFIED",
+        "severity": "LOW",
+        "title": "docs/deploy.md does not exist",
+        "explanation": "No file or folder has this path.",
+        "dismissedAt": null,
+        "evidence": [
+          {
+            "id": "claim-14-evidence-1",
+            "path": null,
+            "startLine": null,
+            "endLine": null,
+            "excerpt": null,
+            "searchedFor": "docs/deploy.md",
+            "filesSearched": 8
+          }
+        ]
+      }
+    },
+    {
+      "id": "claim-2",
+      "kind": "VERSION",
+      "outcome": "CONSISTENT",
+      "text": "Built with Next.js 15 and React 19.",
+      "path": "README.md",
+      "startLine": 3,
+      "endLine": 3,
+      "finding": null
+    },
+    {
+      "id": "claim-5",
+      "kind": "SCRIPT",
+      "outcome": "CONSISTENT",
+      "text": "npm run dev",
+      "path": "README.md",
+      "startLine": 14,
+      "endLine": 14,
+      "finding": null
+    },
+    {
+      "id": "claim-7",
+      "kind": "ENV_VAR",
+      "outcome": "CONSISTENT",
+      "text": "| `QUEUE_LIMIT` | Maximum orders processed at once |",
+      "path": "README.md",
+      "startLine": 22,
+      "endLine": 22,
+      "finding": null
+    },
+    {
+      "id": "claim-8",
+      "kind": "ENV_VAR",
+      "outcome": "CONSISTENT",
+      "text": "| `STORE_CURRENCY` | Three-letter currency code |",
+      "path": "README.md",
+      "startLine": 23,
+      "endLine": 23,
+      "finding": null
+    },
+    {
+      "id": "claim-9",
+      "kind": "API_ROUTE",
+      "outcome": "CONSISTENT",
+      "text": "- `GET /api/orders` lists orders.",
+      "path": "README.md",
+      "startLine": 27,
+      "endLine": 27,
+      "finding": null
+    },
+    {
+      "id": "claim-12",
+      "kind": "FILE_PATH",
+      "outcome": "CONSISTENT",
+      "text": "Totals are computed in `src/lib/totals.ts`. Tax rules live in `src/lib/tax.ts`.",
+      "path": "README.md",
+      "startLine": 31,
+      "endLine": 31,
+      "finding": null
+    },
+    {
+      "id": "claim-15",
+      "kind": "FILE_PATH",
+      "outcome": "CONSISTENT",
+      "text": "See the [deployment guide](docs/deploy.md) and the [API guide](docs/api.md).",
+      "path": "README.md",
+      "startLine": 32,
+      "endLine": 32,
+      "finding": null
+    },
+    {
+      "id": "claim-16",
+      "kind": "FILE_PATH",
+      "outcome": "CONSISTENT",
+      "text": "`GET /api/orders/{id}` returns one order. Back to the [README](../README.md).",
+      "path": "docs/api.md",
+      "startLine": 3,
+      "endLine": 3,
+      "finding": null
+    },
+    {
+      "id": "claim-17",
+      "kind": "API_ROUTE",
+      "outcome": "CONSISTENT",
+      "text": "`GET /api/orders/{id}` returns one order. Back to the [README](../README.md).",
+      "path": "docs/api.md",
+      "startLine": 3,
+      "endLine": 3,
+      "finding": null
+    }
+  ]
+}

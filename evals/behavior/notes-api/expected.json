@@ -1,0 +1,14 @@
+[
+  { "text": "Sessions expire after 30 minutes", "code": "src/auth/session.ts", "contradicted": true },
+  { "text": "A user is locked out for 15 minutes", "code": "src/auth/sign-in.ts", "contradicted": false },
+  { "text": "Passwords are hashed with bcrypt", "code": "src/auth/sign-in.ts", "contradicted": true },
+  { "text": "Session cookies are never readable", "code": "src/auth/session.ts", "contradicted": false },
+  { "text": "Deleting a note moves it to the trash", "code": "src/notes/service.ts", "contradicted": true },
+  { "text": "A note can hold at most 10,000", "code": "src/notes/service.ts", "contradicted": false },
+  { "text": "The list returns the newest notes first", "code": "src/notes/service.ts", "contradicted": false },
+  { "text": "Every client can send 100 requests", "code": "src/lib/rate-limit.ts", "contradicted": true },
+  { "text": "Requests above the limit are rejected", "code": "src/lib/rate-limit.ts", "contradicted": false },
+  { "text": "Attachments up to 5 MB", "code": "src/lib/attachments.ts", "contradicted": false },
+  { "text": "Only PNG and JPEG", "code": "src/lib/attachments.ts", "contradicted": true },
+  { "text": "Failed email deliveries are retried", "code": "src/lib/email.ts", "contradicted": false }
+]

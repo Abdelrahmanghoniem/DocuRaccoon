@@ -1,0 +1,1 @@
+{ "name": "notes-api", "scripts": { "dev": "tsx src/server.ts" }, "dependencies": { "express": "^5.0.0" } }

@@ -1,0 +1,215 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+/// Identity only. Outside Row Level Security because it is read before the owner is known.
+model User {
+  id           String            @id @default(cuid())
+  clerkUserId  String            @unique
+  createdAt    DateTime          @default(now()) @db.Timestamptz(3)
+  repositories Repository[]
+  github       GitHubConnection?
+  aiVerdicts   AiVerdictCache[]
+}
+
+/// How much of the free AI quota was used on a day (UTC), for the whole app ("app") and per user (their id).
+/// Outside Row Level Security, because the app's total is shared. Counts only.
+model AiDailyUsage {
+  day      DateTime @db.Date
+  scope    String
+  requests Int
+  tokens   Int
+
+  @@id([day, scope])
+}
+
+// Every model below is private: it carries ownerId, has an RLS policy, and points at its parent with a composite
+// (parentId, ownerId) key so a child can never belong to a different owner than its parent.
+
+/// Access to GitHub as this user. Tokens are encrypted by the app; the database never sees them in the clear.
+model GitHubConnection {
+  ownerId              String    @id
+  owner                User      @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  login                String
+  accessToken          String
+  accessTokenExpiresAt DateTime? @db.Timestamptz(3)
+  refreshToken         String?
+  /// Held while one request refreshes the token, because a GitHub refresh token works only once.
+  refreshLeaseUntil    DateTime? @db.Timestamptz(3)
+  connectedAt          DateTime  @default(now()) @db.Timestamptz(3)
+}
+
+/// Answers of the AI, so unchanged docs and code cost nothing the next time. Public repositories only.
+model AiVerdictCache {
+  ownerId   String
+  owner     User     @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  /// Hash of the statement, the code shown with it, the prompt version and the model.
+  key       String
+  judgment  Json
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+
+  @@id([ownerId, key])
+}
+
+model Repository {
+  id             String          @id @default(cuid())
+  ownerId        String
+  owner          User            @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  githubId       String
+  fullName       String
+  defaultBranch  String
+  isPrivate      Boolean
+  createdAt      DateTime        @default(now()) @db.Timestamptz(3)
+  investigations Investigation[]
+
+  @@unique([id, ownerId])
+  @@unique([ownerId, githubId])
+}
+
+enum InvestigationStatus {
+  QUEUED
+  RUNNING
+  SUCCEEDED
+  /// Finished, but some claims were not reviewed (for example, the free AI quota ran out).
+  PARTIAL
+  FAILED
+}
+
+model Investigation {
+  id              String              @id @default(cuid())
+  ownerId         String
+  repositoryId    String
+  repository      Repository          @relation(fields: [repositoryId, ownerId], references: [id, ownerId], onDelete: Cascade)
+  commitSha       String
+  status          InvestigationStatus @default(QUEUED)
+  engineVersion   String
+  docsRead        Int?
+  filesRead       Int?
+  filesSkipped    Int?
+  /// Set when the AI had a part in the result.
+  aiModel         String?
+  /// Statements in prose that have related code. The AI reviews a shortlist of them.
+  statementsFound Int?
+  failureReason   String?
+  createdAt       DateTime            @default(now()) @db.Timestamptz(3)
+  finishedAt      DateTime?           @db.Timestamptz(3)
+  claims          Claim[]
+  job             Job?
+
+  @@unique([id, ownerId])
+  @@index([ownerId, createdAt])
+  @@index([repositoryId, ownerId])
+}
+
+/// Pending work. The row is deleted when the investigation finishes or fails.
+/// Outside Row Level Security, because the daily sweep must find work before it knows the owner. Ids and state only.
+model Job {
+  id              String        @id @default(cuid())
+  ownerId         String
+  investigationId String
+  investigation   Investigation @relation(fields: [investigationId, ownerId], references: [id, ownerId], onDelete: Cascade)
+  attempts        Int           @default(0)
+  /// Identifies the worker that holds the job. Only that worker may save results.
+  leaseToken      String?
+  /// When the job may be claimed: the end of a lease, or the time of the next retry.
+  availableAt     DateTime      @db.Timestamptz(3)
+  createdAt       DateTime      @default(now()) @db.Timestamptz(3)
+
+  @@unique([investigationId, ownerId])
+  @@index([availableAt])
+}
+
+enum ClaimKind {
+  SCRIPT
+  ENV_VAR
+  FILE_PATH
+  API_ROUTE
+  VERSION
+  BEHAVIOR
+}
+
+enum ClaimOutcome {
+  PENDING
+  CONSISTENT
+  CONTRADICTED
+  INCONCLUSIVE
+  NOT_REVIEWED
+}
+
+/// A statement made by the documentation.
+model Claim {
+  id              String        @id @default(cuid())
+  ownerId         String
+  investigationId String
+  investigation   Investigation @relation(fields: [investigationId, ownerId], references: [id, ownerId], onDelete: Cascade)
+  kind            ClaimKind
+  outcome         ClaimOutcome  @default(PENDING)
+  text            String
+  path            String
+  startLine       Int
+  endLine         Int
+  finding         Finding?
+
+  @@unique([id, ownerId])
+  @@index([investigationId, ownerId])
+}
+
+enum Verdict {
+  /// Proved by a deterministic rule.
+  VERIFIED
+  /// AI judgment whose citations were checked. Never upgraded to VERIFIED.
+  LIKELY
+  INCONCLUSIVE
+}
+
+enum Severity {
+  LOW
+  MEDIUM
+  HIGH
+}
+
+model Finding {
+  id          String     @id @default(cuid())
+  ownerId     String
+  claimId     String
+  claim       Claim      @relation(fields: [claimId, ownerId], references: [id, ownerId], onDelete: Cascade)
+  verdict     Verdict
+  severity    Severity
+  title       String
+  explanation String
+  dismissedAt DateTime?  @db.Timestamptz(3)
+  evidence    Evidence[]
+
+  @@unique([id, ownerId])
+  @@unique([claimId, ownerId])
+}
+
+enum EvidenceKind {
+  /// An excerpt that exists in the pinned commit.
+  EXCERPT
+  /// Something was searched for and not found.
+  ABSENCE
+}
+
+model Evidence {
+  id            String       @id @default(cuid())
+  ownerId       String
+  findingId     String
+  finding       Finding      @relation(fields: [findingId, ownerId], references: [id, ownerId], onDelete: Cascade)
+  kind          EvidenceKind
+  path          String?
+  startLine     Int?
+  endLine       Int?
+  excerpt       String?
+  contentHash   String?
+  searchedFor   String?
+  filesSearched Int?
+  filesSkipped  Int?
+
+  @@index([findingId, ownerId])
+}

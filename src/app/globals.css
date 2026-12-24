@@ -1,0 +1,1064 @@
+/* The raccoon's office at night: green walls, brass, and paper for everything worth reading. */
+:root {
+  color-scheme: dark;
+  --wall: #17302a;
+  --wall-deep: #0f211c;
+  --wall-raised: #1f3f36;
+  --rule: #3a5c51;
+  --ink: #f2ecdb;
+  --ink-muted: #b3c5bb;
+  --brass: #e4b34a;
+  --brass-bright: #f2c766;
+  --brass-ink: #21170a;
+  --paper: #f8f3e6;
+  --paper-shade: #ebe3cd;
+  --paper-rule: #d5cab0;
+  --paper-ink: #1c2a25;
+  --paper-muted: #55625b;
+  --manila: #e6cb94;
+  --manila-dark: #d3b274;
+  --string: #b3281f;
+  --string-bright: #e0533f;
+  --moss: #23644a;
+  --plum: #6b4a14;
+  --radius: 5px;
+  --shadow: 0 1px 1px rgb(0 0 0 / 0.25), 0 10px 24px -10px rgb(0 0 0 / 0.55);
+  --shelf: 0px;
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: 5rem;
+}
+
+/* Keeps focused controls above the shelf. */
+html:has(.shelf) {
+  scroll-padding-bottom: 5rem;
+}
+
+body {
+  margin: 0;
+  min-height: 100dvh;
+  background: var(--wall);
+  color: var(--ink);
+  font-family: var(--font-sans), system-ui, sans-serif;
+  line-height: 1.6;
+}
+
+h1,
+h2,
+h3 {
+  margin: 0;
+  line-height: 1.12;
+  text-wrap: balance;
+}
+
+h1,
+h2 {
+  font-family: var(--font-display), Georgia, serif;
+  font-weight: 400;
+}
+
+h1 {
+  font-size: clamp(2.1rem, 1.5rem + 2.6vw, 3.4rem);
+}
+
+h2 {
+  font-size: 1.5rem;
+}
+
+h3 {
+  font-size: 1.2rem;
+  overflow-wrap: anywhere;
+}
+
+p {
+  margin: 0;
+  max-width: 64ch;
+  text-wrap: pretty;
+}
+
+a {
+  color: inherit;
+  text-underline-offset: 0.18em;
+}
+
+:focus-visible {
+  outline: 3px solid var(--brass-bright);
+  outline-offset: 3px;
+}
+
+::selection {
+  background: var(--brass);
+  color: var(--brass-ink);
+}
+
+code,
+.mono {
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 0.92em;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.skip-link {
+  position: fixed;
+  z-index: 20;
+  top: 0.5rem;
+  left: 0.5rem;
+  padding: 0.6rem 1rem;
+  border-radius: var(--radius);
+  background: var(--brass);
+  color: var(--brass-ink);
+  font-weight: 600;
+  transform: translateY(-200%);
+}
+
+.skip-link:focus {
+  transform: none;
+}
+
+/* Layout ------------------------------------------------------------------ */
+
+.page {
+  width: min(100% - 2rem, 66rem);
+  margin-inline: auto;
+  padding-block: clamp(1.75rem, 4vw, 3.5rem) calc(var(--shelf) + 3rem);
+}
+
+.page-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: 1rem 2rem;
+  margin-bottom: 2rem;
+}
+
+.page-head > div:first-child {
+  display: grid;
+  gap: 0.6rem;
+  min-width: 0;
+}
+
+.topbar {
+  position: sticky;
+  z-index: 10;
+  top: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 64px;
+  padding: 0 clamp(1rem, 3vw, 2rem);
+  border-bottom: 3px solid #5a3c28;
+  background: var(--wall-deep);
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-height: 44px;
+  font-family: var(--font-display), Georgia, serif;
+  font-size: 1.2rem;
+  text-decoration: none;
+}
+
+.nav {
+  display: flex;
+  gap: clamp(0.25rem, 2vw, 1rem);
+  margin-inline: auto 0.5rem;
+}
+
+.nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding-inline: 0.6rem;
+  border-bottom: 3px solid transparent;
+  color: var(--ink-muted);
+  text-decoration: none;
+}
+
+.nav a:hover {
+  color: var(--ink);
+}
+
+.nav a[aria-current] {
+  border-color: var(--brass);
+  color: var(--ink);
+}
+
+.centered {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 1.5rem;
+  min-height: 100dvh;
+  padding: 2rem 1rem;
+}
+
+.stack {
+  display: grid;
+  justify-items: start;
+  gap: 1rem;
+}
+
+.stack > * {
+  min-width: 0;
+}
+
+.stack-wide > * {
+  width: 100%;
+}
+
+.muted {
+  color: var(--ink-muted);
+}
+
+.wrap {
+  overflow-wrap: anywhere;
+}
+
+/* Buttons ----------------------------------------------------------------- */
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: start;
+  gap: 0.75rem;
+}
+
+.action {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 46px;
+  padding: 0.3rem 1.2rem;
+  border: 2px solid currentColor;
+  border-radius: var(--radius);
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  line-height: 1.25;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    transform 160ms var(--ease),
+    background-color 160ms;
+}
+
+.button:hover {
+  background: rgb(127 127 127 / 0.16);
+}
+
+.button:active {
+  transform: translateY(2px);
+}
+
+.button-primary {
+  border-color: var(--brass);
+  background: var(--brass);
+  box-shadow: 0 3px 0 #8f6717;
+  color: var(--brass-ink);
+}
+
+.button-primary:hover {
+  border-color: var(--brass-bright);
+  background: var(--brass-bright);
+}
+
+.button-primary:active {
+  box-shadow: 0 1px 0 #8f6717;
+}
+
+.button-small {
+  min-height: 44px;
+  padding-inline: 0.9rem;
+  font-size: 0.95rem;
+}
+
+.button:disabled {
+  cursor: progress;
+  opacity: 0.65;
+}
+
+/* Paper ------------------------------------------------------------------- */
+
+.sheet {
+  padding: clamp(1.1rem, 3vw, 1.75rem);
+  border-radius: 3px;
+  background: var(--paper);
+  box-shadow: var(--shadow);
+  color: var(--paper-ink);
+}
+
+.sheet .muted {
+  color: var(--paper-muted);
+}
+
+.sheet .button-quiet {
+  border-color: var(--paper-muted);
+}
+
+.sheet :focus-visible {
+  outline-color: var(--moss);
+}
+
+.problem {
+  color: #ffc0b2;
+}
+
+.sheet .problem,
+.sheet.problem {
+  color: var(--string);
+}
+
+.empty {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: start;
+  gap: 1rem;
+  max-width: 44rem;
+}
+
+/* A rubber stamp says how sure we are, always in words. */
+.stamp {
+  display: inline-block;
+  padding: 0.2rem 0.6rem;
+  border: 2px solid currentColor;
+  border-radius: 4px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.stamp-verified {
+  color: var(--string);
+}
+
+.stamp-likely {
+  border-style: dashed;
+  color: var(--plum);
+}
+
+.stamp-consistent {
+  color: var(--moss);
+}
+
+.stamp-open {
+  border-style: dotted;
+  color: var(--paper-muted);
+}
+
+.stamps {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.9rem;
+  color: var(--paper-muted);
+}
+
+/* Case folders ------------------------------------------------------------ */
+
+.folders {
+  display: grid;
+  gap: 1.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.folder {
+  position: relative;
+  margin-top: 1.4rem;
+  border-radius: 0 6px 6px 6px;
+  background: var(--manila);
+  box-shadow: var(--shadow);
+  color: var(--paper-ink);
+  transition: transform 220ms var(--ease);
+}
+
+.folder-tab {
+  position: absolute;
+  bottom: 100%;
+  left: 0;
+  max-width: 70%;
+  padding: 0.25rem 1.1rem 0.15rem;
+  border-radius: 6px 6px 0 0;
+  background: var(--manila-dark);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.folder-body {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1.5rem;
+  padding: 1.1rem 1.25rem;
+}
+
+.folder-name {
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 1.05rem;
+  overflow-wrap: anywhere;
+}
+
+/* The whole folder opens the case, and the name stays the only link. */
+.folder a.folder-name::after {
+  position: absolute;
+  inset: -1.6rem 0 0;
+  content: "";
+}
+
+.folder:has(a.folder-name:hover) {
+  transform: translateY(-4px);
+}
+
+.folder :focus-visible {
+  outline-color: var(--wall-deep);
+}
+
+.folder .muted {
+  color: #4f4a35;
+}
+
+.folder .stamp-open {
+  color: #4f4a35;
+}
+
+.folder .stamp-consistent {
+  color: #1b513b;
+}
+
+.folder .stamp-verified {
+  color: #96190f;
+}
+
+.repo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1.5rem;
+  padding: 0.9rem 1.1rem;
+  border-radius: 3px;
+  background: var(--paper);
+  color: var(--paper-ink);
+}
+
+.repos {
+  display: grid;
+  gap: 0.6rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* The case file ----------------------------------------------------------- */
+
+.case-title {
+  font-size: clamp(1.7rem, 1.2rem + 2vw, 2.6rem);
+  overflow-wrap: anywhere;
+}
+
+.tabs {
+  display: flex;
+  gap: 0.3rem;
+  overflow-x: auto;
+  padding: 4px 4px 0;
+  border-bottom: 3px solid var(--manila);
+  scrollbar-width: thin;
+}
+
+.tabs a {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 44px;
+  padding: 0 0.95rem;
+  border-radius: 6px 6px 0 0;
+  background: var(--wall-raised);
+  color: var(--ink-muted);
+  text-decoration: none;
+}
+
+.tabs a:hover {
+  color: var(--ink);
+}
+
+.tabs a[aria-current] {
+  background: var(--manila);
+  color: var(--paper-ink);
+  font-weight: 600;
+}
+
+.claims {
+  display: grid;
+  gap: 1.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.claim {
+  display: grid;
+  gap: 0.9rem;
+}
+
+.claim > * {
+  min-width: 0;
+}
+
+.excerpt {
+  min-width: 0;
+  margin: 0;
+}
+
+.excerpt figcaption {
+  margin-bottom: 0.4rem;
+  color: var(--paper-muted);
+  overflow-wrap: anywhere;
+}
+
+.excerpt figcaption strong {
+  display: block;
+  color: var(--paper-ink);
+}
+
+.excerpt figcaption a {
+  display: inline-block;
+  padding-block: 0.2rem;
+}
+
+.excerpt pre {
+  margin: 0;
+  padding: 0.8rem 1rem;
+  border: 1px solid var(--paper-rule);
+  border-radius: 3px;
+  background: #fffdf6;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.excerpt-code pre {
+  border-color: var(--wall-deep);
+  background: var(--wall-deep);
+  color: var(--ink);
+}
+
+.claim > .action {
+  justify-self: start;
+}
+
+.absence {
+  padding: 0.8rem 1rem;
+  border: 2px dashed var(--paper-rule);
+  border-radius: 3px;
+  color: var(--paper-muted);
+  overflow-wrap: anywhere;
+}
+
+.absence strong {
+  display: block;
+  color: var(--paper-ink);
+}
+
+/* The signature: red string from what the docs say to what the code says. */
+.versus {
+  position: relative;
+  display: grid;
+  gap: 2.4rem;
+}
+
+.versus > * {
+  min-width: 0;
+}
+
+.versus-evidence {
+  position: relative;
+  display: grid;
+  align-content: start;
+  gap: 1rem;
+}
+
+.versus-evidence::before {
+  position: absolute;
+  top: -2rem;
+  left: 1.4rem;
+  width: 3px;
+  height: 1.6rem;
+  background: var(--string);
+  content: "";
+}
+
+.versus-evidence::after {
+  position: absolute;
+  top: -2.3rem;
+  left: calc(1.4rem - 4px);
+  width: 11px;
+  height: 2.1rem;
+  background:
+    radial-gradient(circle at 50% 5.5px, var(--string) 5px, transparent 5.6px),
+    radial-gradient(circle at 50% calc(100% - 5.5px), var(--string) 5px, transparent 5.6px);
+  content: "";
+}
+
+@media (min-width: 48rem) {
+  .versus {
+    grid-template-columns: 1fr 1fr;
+    gap: 4rem;
+  }
+
+  .versus-evidence::before {
+    top: 0.85rem;
+    left: -3.6rem;
+    width: 3.2rem;
+    height: 3px;
+    transform: rotate(4deg);
+  }
+
+  .versus-evidence::after {
+    top: calc(0.85rem - 6px);
+    left: -3.9rem;
+    width: 3.8rem;
+    height: 15px;
+    background:
+      radial-gradient(circle at 6px 5px, var(--string) 5px, transparent 5.6px),
+      radial-gradient(circle at calc(100% - 6px) 10px, var(--string) 5px, transparent 5.6px);
+  }
+}
+
+/* Progress ---------------------------------------------------------------- */
+
+.working {
+  display: grid;
+  gap: 0.75rem;
+  max-width: 40rem;
+}
+
+.working-time {
+  font-variant-numeric: tabular-nums;
+}
+
+/* The raccoon's shelf ----------------------------------------------------- */
+
+.has-shelf {
+  --shelf: 132px;
+}
+
+.has-shelf:has(.shelf[data-mood="search"]) {
+  --shelf: min(300px, 42dvh);
+}
+
+.has-shelf:has(.shelf[data-mood="asleep"]) {
+  --shelf: min(220px, 30dvh);
+}
+
+.has-shelf:has(.shelf-call) {
+  --shelf: 60px;
+}
+
+.shelf {
+  position: fixed;
+  z-index: 5;
+  inset: auto 0 0;
+  height: var(--shelf);
+  background: linear-gradient(to top, #4a2f1f 0 12px, #6b452c 12px 26px, #8a5c3b 26px 29px, transparent 29px);
+  pointer-events: none;
+}
+
+.shelf canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.shelf-still {
+  position: absolute;
+  bottom: 12px;
+  left: 50%;
+  width: auto;
+  height: calc(100% - 16px);
+  transform: translateX(-50%);
+}
+
+.shelf-follower {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
+}
+
+.shelf-pet {
+  position: absolute;
+  top: 0;
+  left: -70px;
+  width: 140px;
+  height: 100px;
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+.bubble {
+  position: absolute;
+  bottom: -34px;
+  left: 44px;
+  width: max-content;
+  max-width: min(20rem, 52vw);
+  padding: 0.45rem 0.8rem;
+  border-radius: 12px 12px 12px 2px;
+  background: var(--paper);
+  box-shadow: var(--shadow);
+  color: var(--paper-ink);
+  font-size: 0.95rem;
+  line-height: 1.35;
+  animation: pop 260ms var(--ease);
+}
+
+/* Near the right edge there is no room to talk to the right. */
+.shelf-follower[data-side="left"] .bubble {
+  right: 44px;
+  left: auto;
+  border-radius: 12px 12px 2px;
+}
+
+/* Too narrow for a bubble beside the head on either side, so it goes above, as on the home page. */
+@media (max-width: 58rem) {
+  .shelf .shelf-follower .bubble {
+    right: auto;
+    bottom: 14px;
+    left: 0;
+    border-radius: 12px;
+    translate: calc(var(--across, 0) * -100%);
+    pointer-events: none;
+  }
+}
+
+.snore {
+  position: absolute;
+  top: 0;
+  left: 14px;
+  width: max-content;
+  color: var(--ink-muted);
+  font-family: var(--font-display), Georgia, serif;
+  animation: snore 3.2s ease-in-out infinite;
+}
+
+.shelf-hide,
+.shelf-call {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 0.8rem;
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--wall-deep);
+  color: var(--ink-muted);
+  font: inherit;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+
+.shelf-hide {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  align-items: end;
+  padding-bottom: 3px;
+  background: none;
+  color: var(--ink);
+  font-size: 0.85rem;
+  line-height: 1.5;
+  pointer-events: auto;
+}
+
+.shelf-hide:hover {
+  text-decoration: underline;
+}
+
+.shelf-hide:hover,
+.shelf-call:hover {
+  color: var(--ink);
+}
+
+.shelf-call {
+  position: fixed;
+  z-index: 5;
+  right: 0.75rem;
+  bottom: 0.75rem;
+  border: 1px solid var(--rule);
+}
+
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.92);
+  }
+}
+
+@keyframes snore {
+  0%,
+  100% {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+
+  50% {
+    opacity: 1;
+    transform: translateY(-8px);
+  }
+}
+
+/* Home -------------------------------------------------------------------- */
+
+.office {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  background: linear-gradient(to top, #57382a 0 19%, #5a3c28 19% 20%, #1a382f 20% 37%, #5a3c28 37% 38%, var(--wall) 38%);
+}
+
+.office canvas {
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  transition: opacity 700ms;
+}
+
+.office[data-state="live"] canvas {
+  opacity: 1;
+}
+
+/* Above the head, shifted by how far across the screen it is, so it always fits. */
+.office .bubble {
+  bottom: 14px;
+  left: 0;
+  border-radius: 12px;
+  translate: calc(var(--across, 0) * -100%);
+  pointer-events: none;
+}
+
+.office .shelf-follower[data-side="left"] .bubble {
+  right: auto;
+}
+
+.home .topbar {
+  position: fixed;
+  right: 0;
+  left: 0;
+}
+
+.stops {
+  position: relative;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.stop {
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  min-height: 128svh;
+  padding: 6rem clamp(1rem, 5vw, 5rem);
+}
+
+.stop:first-child {
+  min-height: 112svh;
+  padding-bottom: 32svh;
+}
+
+.stop > .sheet,
+.stop > .hero {
+  display: grid;
+  gap: 1.1rem;
+  width: min(100%, 31rem);
+  pointer-events: auto;
+}
+
+.hero {
+  text-shadow: 0 2px 14px var(--wall-deep);
+}
+
+.hero h1 {
+  font-size: clamp(2.7rem, 1.6rem + 4.6vw, 5rem);
+  line-height: 1.02;
+}
+
+.hero p {
+  max-width: 30rem;
+  font-size: 1.15rem;
+}
+
+.hero .actions {
+  text-shadow: none;
+}
+
+.hero .button:not(.button-primary) {
+  background: var(--wall-deep);
+}
+
+.stop h2 {
+  font-size: clamp(1.7rem, 1.3rem + 1.4vw, 2.4rem);
+}
+
+.stop-still {
+  justify-self: center;
+  width: min(60vw, 20rem);
+  height: auto;
+}
+
+.office[data-state="live"] ~ .stops .stop-still,
+.office[data-state="loading"] ~ .stops .stop-still {
+  display: none;
+}
+
+.degrees {
+  display: grid;
+  gap: 0.9rem;
+  margin: 0;
+}
+
+.degrees dd {
+  margin: 0.35rem 0 0;
+}
+
+@media (max-width: 65rem) {
+  .stop {
+    align-content: start;
+    justify-items: center;
+    padding-top: 5.5rem;
+  }
+
+  .stop > .sheet,
+  .stop > .hero {
+    width: min(100%, 34rem);
+  }
+}
+
+@media (max-width: 40rem) {
+  .topbar {
+    padding-inline: 0.75rem;
+  }
+
+  .topbar .brand-name {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .home .topbar .brand-name {
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip-path: none;
+  }
+
+  .has-shelf {
+    --shelf: 100px;
+  }
+
+  .stop {
+    min-height: 150svh;
+  }
+
+  .stop:first-child {
+    min-height: 120svh;
+  }
+}
+
+/* Loading ----------------------------------------------------------------- */
+
+.placeholder {
+  border-radius: 4px;
+  background: var(--wall-raised);
+  animation: breathe 1.6s ease-in-out infinite;
+}
+
+.placeholder-row {
+  height: 4.4rem;
+}
+
+@keyframes breathe {
+  50% {
+    opacity: 0.5;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+  }
+}
+
+.print-only {
+  display: none;
+}
+
+@media print {
+  :root {
+    color-scheme: light;
+    --wall: #fff;
+    --ink: #000;
+    --ink-muted: #444;
+  }
+
+  .topbar,
+  .tabs,
+  .actions,
+  .action,
+  .shelf,
+  .shelf-call,
+  .office,
+  .skip-link {
+    display: none;
+  }
+
+  .print-only {
+    display: block;
+  }
+
+  .sheet {
+    border: 1px solid #999;
+    box-shadow: none;
+  }
+
+  .claims > li {
+    break-inside: avoid;
+  }
+}
