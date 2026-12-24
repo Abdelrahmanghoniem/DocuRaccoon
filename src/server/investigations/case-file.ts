@@ -1,4 +1,8 @@
 import "server-only";
+import type { Verification } from "@/case/classification";
+import type { CaseClaim } from "@/case/claim";
+import { VIEWS, type Filter, type Outcome, type Totals, type View } from "@/case/filter";
+import type { Run } from "@/case/progress";
 import type { Prisma } from "@/generated/prisma/client";
 import { withOwner } from "../db/owner";
 import { errors } from "../errors";
@@ -11,16 +15,13 @@ const DISMISSED = { outcome: "CONTRADICTED", finding: { dismissedAt: { not: null
 /** "Contradicted" means this everywhere: a dismissed finding is counted apart. */
 const CONTRADICTED = { outcome: "CONTRADICTED", finding: { dismissedAt: null } } satisfies Prisma.ClaimWhereInput;
 
-const VIEWS = {
+const OUTCOMES = {
   contradicted: CONTRADICTED,
   inconclusive: { outcome: "INCONCLUSIVE" },
   consistent: { outcome: "CONSISTENT" },
   "not-reviewed": { outcome: "NOT_REVIEWED" },
   dismissed: DISMISSED,
-} satisfies Record<string, Prisma.ClaimWhereInput>;
-export type View = keyof typeof VIEWS;
-export const VIEW_NAMES = Object.keys(VIEWS) as View[];
-export const isView = (value: unknown): value is View => typeof value === "string" && Object.hasOwn(VIEWS, value);
+} satisfies Record<Outcome, Prisma.ClaimWhereInput>;
 
 // The database sorts severity by its declaration order, LOW to HIGH. The id makes pages stable.
 const IN_ORDER: Prisma.ClaimOrderByWithRelationInput[] = [
@@ -29,9 +30,32 @@ const IN_ORDER: Prisma.ClaimOrderByWithRelationInput[] = [
   { startLine: "asc" },
   { id: "asc" },
 ];
-const WITH_EVIDENCE = {
-  finding: { include: { evidence: { orderBy: [{ kind: "asc" }, { path: "asc" }, { startLine: "asc" }, { id: "asc" }] } } },
-} satisfies Prisma.ClaimInclude;
+const EVIDENCE_ORDER: Prisma.EvidenceOrderByWithRelationInput[] = [{ kind: "asc" }, { path: "asc" }, { startLine: "asc" }, { id: "asc" }];
+const WITH_EVIDENCE = { finding: { include: { evidence: { orderBy: EVIDENCE_ORDER } } } } satisfies Prisma.ClaimInclude;
+/** What the page shows, and nothing else: all of it is sent to the browser. */
+const SHOWN = {
+  id: true,
+  kind: true,
+  outcome: true,
+  text: true,
+  path: true,
+  startLine: true,
+  endLine: true,
+  finding: {
+    select: {
+      id: true,
+      verdict: true,
+      severity: true,
+      title: true,
+      explanation: true,
+      dismissedAt: true,
+      evidence: {
+        orderBy: EVIDENCE_ORDER,
+        select: { id: true, path: true, startLine: true, endLine: true, excerpt: true, searchedFor: true, filesSearched: true },
+      },
+    },
+  },
+} satisfies Prisma.ClaimSelect;
 
 export async function listInvestigations(ownerId: string) {
   return withOwner(ownerId, async (tx) => {
@@ -60,15 +84,25 @@ export async function listInvestigations(ownerId: string) {
 /** A case and how its claims turned out. */
 export async function getInvestigation(ownerId: string, id: string) {
   const where = { investigationId: id, ownerId };
-  const [investigation, outcomes, dismissals] = await withOwner(ownerId, async (tx) => [
+  const [found, outcomes, dismissals] = await withOwner(ownerId, async (tx) => [
     await tx.investigation.findFirst({
       where: { id, ownerId },
-      include: { repository: { select: { fullName: true, isPrivate: true, githubId: true } } },
+      include: {
+        repository: { select: { fullName: true, isPrivate: true, githubId: true } },
+        job: { select: { attempts: true, leaseToken: true } },
+      },
     }),
     await tx.claim.groupBy({ by: ["outcome", "kind"], where, _count: true }),
     await tx.claim.groupBy({ by: ["kind"], where: { ...where, ...DISMISSED }, _count: true }),
   ]);
-  if (!investigation) throw errors.notFound("Case");
+  if (!found) throw errors.notFound("Case");
+  const { job, ...investigation } = found;
+  const run = {
+    status: investigation.status,
+    attempts: job?.attempts ?? 0,
+    // Nobody holds a job that was tried and put back.
+    isWaitingToRetry: job !== null && job.attempts > 0 && job.leaseToken === null,
+  } satisfies Run;
 
   const countWhere = (isAi: boolean) => {
     const sum = (groups: { kind: string; _count: number }[]) =>
@@ -81,26 +115,56 @@ export async function getInvestigation(ownerId: string, id: string) {
       consistent: countOf("CONSISTENT"),
       "not-reviewed": countOf("NOT_REVIEWED"),
       dismissed,
-    } satisfies Record<View, number>;
+    } satisfies Totals;
   };
   // Kept apart, so an AI opinion is never counted among what the rules proved.
-  return { ...investigation, counts: countWhere(false), aiCounts: countWhere(true) };
+  return { ...investigation, run, counts: countWhere(false), aiCounts: countWhere(true) };
+}
+
+/** Same meaning as verificationOf(). */
+const VERIFIED_BY: Record<Verification, Prisma.ClaimWhereInput> = {
+  rule: { kind: { not: "BEHAVIOR" }, outcome: { in: ["CONTRADICTED", "CONSISTENT"] } },
+  ai: { kind: "BEHAVIOR", outcome: { in: ["CONTRADICTED", "CONSISTENT", "INCONCLUSIVE"] } },
+  none: { OR: [{ outcome: { in: ["NOT_REVIEWED", "PENDING"] } }, { kind: { not: "BEHAVIOR" }, outcome: "INCONCLUSIVE" }] },
+};
+
+/** Same meaning as matches() in filter.ts. A test compares the two. */
+function whereOf({ query, severity, kind, verification }: Filter): Prisma.ClaimWhereInput[] {
+  const conditions: Prisma.ClaimWhereInput[] = [];
+  if (severity) conditions.push({ outcome: "CONTRADICTED", finding: { severity } });
+  if (kind) conditions.push({ kind });
+  if (verification) conditions.push(VERIFIED_BY[verification]);
+  if (query) {
+    // Prisma does not escape these, and "MAIL_FROM" should not match "MAILXFROM".
+    const text = { contains: query.replace(/[\\%_]/g, "\\$&"), mode: "insensitive" } as const;
+    conditions.push({
+      OR: [
+        { text },
+        { path: text },
+        { finding: { OR: [{ title: text }, { explanation: text }, { evidence: { some: { path: text } } }] } },
+      ],
+    });
+  }
+  return conditions;
 }
 
 /** One page of a case's claims. A page that does not exist gives the nearest one that does. */
-export async function listClaims(ownerId: string, investigationId: string, view: View, requestedPage: number) {
-  const where = { investigationId, ownerId, ...VIEWS[view] };
+export async function listClaims(ownerId: string, investigationId: string, view: View, requestedPage: number, filter: Filter = {}) {
+  const AND = whereOf(filter);
+  const parts = VIEWS[view].map((outcome) => ({ investigationId, ownerId, ...OUTCOMES[outcome], AND }));
   return withOwner(ownerId, async (tx) => {
-    const total = await tx.claim.count({ where });
+    const totals: number[] = [];
+    for (const where of parts) totals.push(await tx.claim.count({ where }));
+    const total = totals.reduce((sum, part) => sum + part, 0);
     const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
     const page = Math.min(Math.max(1, Math.trunc(requestedPage) || 1), pages);
-    const claims = await tx.claim.findMany({
-      where,
-      orderBy: IN_ORDER,
-      skip: (page - 1) * PAGE_SIZE,
-      take: PAGE_SIZE,
-      include: WITH_EVIDENCE,
-    });
+    const claims: CaseClaim[] = [];
+    let skip = (page - 1) * PAGE_SIZE;
+    for (const [index, where] of parts.entries()) {
+      const take = PAGE_SIZE - claims.length;
+      if (take > 0 && skip < totals[index]!) claims.push(...(await tx.claim.findMany({ where, orderBy: IN_ORDER, skip, take, select: SHOWN })));
+      skip = Math.max(0, skip - totals[index]!);
+    }
     return { claims, page, pages, total };
   });
 }

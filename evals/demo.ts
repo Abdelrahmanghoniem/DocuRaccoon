@@ -1,5 +1,5 @@
 import { join } from "node:path";
-import type { CaseClaim } from "../src/components/case-file/claim";
+import type { CaseClaim } from "../src/case/claim";
 import { investigate } from "../src/engine/investigate";
 import { loadSnapshot } from "./load";
 

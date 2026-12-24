@@ -14,19 +14,21 @@ export const metadata: Metadata = {
   description: "Finds contradictions between a repository's documentation and its code, and shows the evidence.",
 };
 
-export const viewport: Viewport = { themeColor: "#0f211c" };
+export const viewport: Viewport = { themeColor: "#17141d", colorScheme: "dark" };
 
+/** Clerk's forms and menus in the colors of globals.css, which they cannot read. */
 const clerkAppearance = {
   variables: {
-    colorPrimary: "#1c4a3a",
-    colorPrimaryForeground: "#f8f3e6",
-    colorBackground: "#f8f3e6",
-    colorForeground: "#1c2a25",
-    colorMutedForeground: "#55625b",
-    colorInput: "#fffdf6",
-    colorInputForeground: "#1c2a25",
-    colorNeutral: "#1c2a25",
-    borderRadius: "5px",
+    colorPrimary: "#e4b34a",
+    colorPrimaryForeground: "#1c1405",
+    colorBackground: "#231f2b",
+    colorForeground: "#f1ecdf",
+    colorMutedForeground: "#bdb6c4",
+    colorInput: "#17141d",
+    colorInputForeground: "#f1ecdf",
+    colorNeutral: "#f1ecdf",
+    colorDanger: "#ff8b78",
+    borderRadius: "6px",
   },
 };
 

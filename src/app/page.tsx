@@ -1,131 +1,109 @@
 import Image from "next/image";
 import Link from "next/link";
-import { Brand } from "@/components/Brand";
-import { Office } from "@/components/raccoon/Office";
-import type { Mood } from "@/components/raccoon/mood";
-import { DEMO_CASE } from "@/demo/case";
+import { ResultBadge, VerificationBadge } from "@/components/case/Badges";
+import { Legend } from "@/components/case/Coverage";
+import { Comparison } from "@/components/case/EvidenceView";
+import { Companion } from "@/components/raccoon/Companion";
+import { Sky } from "@/components/Sky";
+import { Topbar } from "@/components/Topbar";
+import { DEMO_SOURCE } from "@/demo/case";
+import { HOME_EXAMPLE } from "@/demo/home-example";
 
-const contradictions = DEMO_CASE.claims.filter(({ outcome }) => outcome === "CONTRADICTED").length;
+const STEPS = [
+  {
+    scene: "dusk",
+    mood: "idle",
+    title: "Connect repository",
+    text: "Sign in and choose which GitHub repositories DocuRaccoon may read. It never writes to them.",
+  },
+  {
+    scene: "night",
+    mood: "search",
+    title: "Investigate",
+    text: "Commands, routes, variables, versions and paths in your docs are compared with the code of one exact commit.",
+  },
+  {
+    scene: "dawn",
+    mood: "found",
+    title: "Review evidence",
+    text: "Every finding shows the line in the docs beside the line in the code, and says how it was verified.",
+  },
+] as const;
 
 export default function LandingPage() {
   return (
-    <div className="home">
-      <header className="topbar">
-        <Brand />
-        <Link className="button button-small" href="/cases">
-          Your cases
-        </Link>
-      </header>
-      <Office stops="stops" />
-      <main className="stops" id="main">
-        <div id="stops">
-          <section className="stop">
-            <div className="hero">
+    <>
+      <Topbar>
+        <nav className="nav" aria-label="Main">
+          <Link href="/demo">Sample case</Link>
+          <Link href="/cases">Your cases</Link>
+        </nav>
+      </Topbar>
+      <main id="main" data-scene="dusk">
+        <section className="hero">
+          <Sky scene="dusk" />
+          <div className="hero-inner">
+            <div className="hero-text">
               <h1>Your docs are acting suspicious.</h1>
               <p>
-                DocuRaccoon reads your documentation, checks it against your code, and shows you the exact lines that
-                disagree.
+                DocuRaccoon investigates your repository for places where the documentation and the actual code disagree, and
+                shows you the exact lines.
               </p>
-              <div className="actions">
-                <Link href="/repositories" className="button button-primary">
-                  Open a case
-                </Link>
-                <Link href="/demo" className="button">
-                  See a finished case
-                </Link>
-              </div>
+              <Link href="/repositories" className="button button-primary button-large">
+                Investigate my repository
+              </Link>
             </div>
-            <Still mood="idle" />
+            <Companion mood="found" line="I found this in a README." />
+            <Example />
+          </div>
+        </section>
+        <div className="page home">
+          <section aria-labelledby="how">
+            <h2 id="how">One night, one case</h2>
+            <p className="lead">A case is one commit of one repository, from the first question to the last piece of evidence.</p>
+            <ol className="how">
+              {STEPS.map(({ scene, mood, title, text }) => (
+                <li key={title}>
+                  <div className="how-scene">
+                    <Sky scene={scene} />
+                    <Image src={`/raccoon/${mood}.webp`} alt="" width={200} height={150} unoptimized />
+                  </div>
+                  <h3>{title}</h3>
+                  <p>{text}</p>
+                </li>
+              ))}
+            </ol>
           </section>
-
-          <section className="stop">
-            <div className="sheet">
-              <h2>First, the witness</h2>
-              <p>
-                Your README makes claims: scripts to run, routes to call, variables to set. The raccoon writes down every
-                one that can be checked.
-              </p>
-              <figure className="excerpt">
-                <figcaption>
-                  <strong>The docs say</strong>
-                </figcaption>
-                <pre>
-                  <code>npm run db:migrate</code>
-                </pre>
-              </figure>
-            </div>
-            <Still mood="search" />
-          </section>
-
-          <section className="stop">
-            <div className="sheet">
-              <h2>Then, the alibi</h2>
-              <p>
-                Each claim is compared with the code at one exact commit. Here the scripts
-                list has no db:migrate, only this. Nobody told the README.
-              </p>
-              <figure className="excerpt excerpt-code">
-                <figcaption>
-                  <strong>The code says</strong>
-                </figcaption>
-                <pre>
-                  <code>{`"db:deploy": "node scripts/migrate.js"`}</code>
-                </pre>
-              </figure>
-            </div>
-            <Still mood="unsure" />
-          </section>
-
-          <section className="stop">
-            <div className="sheet">
-              <h2>No evidence, no accusation</h2>
-              <p>
-                Every finding names the file, the line and the words on it, and links to them. If something is missing, it
-                says how many files were searched.
-              </p>
-              <p>The sample shop on the board has {contradictions} contradictions in one README.</p>
-              <div className="actions">
-                <Link href="/demo" className="button button-quiet">
-                  Read that case
-                </Link>
-              </div>
-            </div>
-            <Still mood="found" />
-          </section>
-
-          <section className="stop">
-            <div className="sheet">
-              <h2>It knows proof from a hunch</h2>
-              <dl className="degrees">
-                <div>
-                  <dt className="stamp stamp-verified">Verified by rule</dt>
-                  <dd>A fixed rule proved it. The same commit always gives the same answer.</dd>
-                </div>
-                <div>
-                  <dt className="stamp stamp-likely">Likely, AI judgment</dt>
-                  <dd>An AI read the prose. Its quotes were checked against the file, its opinion could not be.</dd>
-                </div>
-                <div>
-                  <dt className="stamp stamp-open">Inconclusive</dt>
-                  <dd>Not enough to say. So it does not.</dd>
-                </div>
-              </dl>
-              <p className="muted">It reads your repositories and never writes to them. Private code is never sent to an AI.</p>
-              <div className="actions">
-                <Link href="/repositories" className="button button-primary">
-                  Open a case
-                </Link>
-              </div>
-            </div>
-            <Still mood="nothing" />
+          <section aria-labelledby="trust">
+            <h2 id="trust">No evidence, no accusation</h2>
+            <p className="lead">
+              Each claim gets one of three results, and each result says who stands behind it. Something that was not found is
+              not treated as missing until everything relevant was read.
+            </p>
+            <Legend />
           </section>
         </div>
       </main>
-    </div>
+      <footer className="footer">
+        <p>DocuRaccoon reads your repositories and never writes to them. Private code is never sent to an AI service.</p>
+      </footer>
+    </>
   );
 }
 
-/** Stands in for the 3D raccoon where it cannot or should not move. */
-function Still({ mood }: { mood: Mood }) {
-  return <Image className="stop-still" src={`/raccoon/${mood}.webp`} alt="" width={480} height={360} unoptimized />;
+function Example() {
+  const { finding } = HOME_EXAMPLE;
+  return (
+    <section className="example panel" aria-label="Example finding">
+      <p className="badges">
+        <ResultBadge result="contradicted" />
+        <VerificationBadge by="rule" />
+      </p>
+      <h2>{finding!.title}</h2>
+      <Comparison claim={HOME_EXAMPLE} source={DEMO_SOURCE} />
+      <p className="example-more">
+        <Link href="/demo">See the whole sample case</Link>
+      </p>
+    </section>
+  );
 }

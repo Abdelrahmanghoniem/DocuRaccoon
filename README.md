@@ -8,8 +8,8 @@ each one. Deterministic rules come first; AI is an optional extra that runs only
 ![The raccoon detective with a page of evidence](src/app/opengraph-image.png)
 
 **Status:** all six milestones are built. It is not deployed yet. Open `/demo` for a finished case without an account.
-See [PROJECT_STATUS.md](PROJECT_STATUS.md) the [design](docs/superpowers/specs/2026-12-23-docuraccoon-design.md)
-and the [look](docs/superpowers/specs/2026-12-23-raccoon-office-redesign.md).
+See [PROJECT_STATUS.md](PROJECT_STATUS.md), the [design](docs/superpowers/specs/2026-12-23-docuraccoon-design.md)
+and the [look](docs/superpowers/specs/2026-12-24-one-night-one-case.md).
 
 ## Setup
 
@@ -110,15 +110,16 @@ uses part of the free daily quota and can take several minutes.
 
 ## The raccoon
 
-It walks on every page and acts out what the server reported: it searches while a case runs, runs in with a page when
-something was found, and shrugs when the result is not certain. It never claims a clean case when part of it was not
-checked. It is a 3D model (made with Higgsfield, 760 KB) moved by our own code in `src/components/raccoon`. With reduced
-motion, or without WebGL, still pictures take its place. "Hide" sends it away until you call it back.
+It strolls below the heading of a page and acts out what the server reported: it searches while a case runs, brings a page
+when something was found, and shrugs when the result is not certain. It never claims a clean case when part of it was not
+checked. It is a 3D model (made with Higgsfield, 760 KB) moved by our own code in `src/components/raccoon`. On
+phones, with reduced motion, or without WebGL, still pictures take its place. "Hide" sends it away until you call it back.
 
 ## Reading a case
 
-A case shows what the docs say beside what the code says, with links to the exact lines of the commit. Each finding says
-whether a rule proved it or the AI judged it. Dismiss a finding you disagree with: it stays dismissed in later cases of
+Every claim is **Contradicted**, **Consistent** or **Inconclusive**, and says who stands behind that: **Rule verified**,
+**AI assessed** or **Not verified**. Search, filter, and select a finding to see what the docs say beside what the code
+says, with links to the exact lines of the commit. Dismiss a finding you disagree with: it stays dismissed in later cases of
 that repository until the claim or the problem changes. (The AI may cite other code for the same claim. That counts as a
 new finding.) "Download report" gives one Markdown file, ready for an issue.
 
@@ -134,7 +135,7 @@ cases nobody is watching. A job gets three attempts, then the case fails with a 
    pieces of code, found by keyword search.
 2. It must quote the code that decides the matter. The quote is looked up in the code it was shown, and the path and
    lines come from there. An answer without a real quote counts as inconclusive.
-3. Each contradiction goes to a second request that defends the documentation. What survives is shown as "Likely", never
-   as verified.
+3. Each contradiction goes to a second request that defends the documentation. What survives is shown as "AI assessed",
+   never as verified.
 4. When the quota, the time or the service runs out, the case is "Partly reviewed" and says how much is left. Answers are
    cached per user, so the next run continues from there.

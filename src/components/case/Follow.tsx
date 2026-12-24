@@ -4,16 +4,19 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
 const POLL_MS = 2_500;
+/** One call can last as long as the run itself, so what the page shows is refreshed apart from it. */
+const REFRESH_MS = 5_000;
+/** The first call starts the run, and the page should say so soon. */
+const FIRST_REFRESH_MS = 1_200;
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 interface Props {
   id: string;
-  isQueued: boolean;
   openedAt: string;
 }
 
 /** Keeps the run moving while the page is open: each call resumes it if its worker stopped. */
-export function InvestigationProgress({ id, isQueued, openedAt }: Props) {
+export function Follow({ id, openedAt }: Props) {
   const router = useRouter();
   const [problem, setProblem] = useState<string>();
 
@@ -40,14 +43,30 @@ export function InvestigationProgress({ id, isQueued, openedAt }: Props) {
     };
   }, [id, router]);
 
+  useEffect(() => {
+    const refresh = () => {
+      if (!document.hidden) router.refresh();
+    };
+    const first = setTimeout(refresh, FIRST_REFRESH_MS);
+    const timer = setInterval(refresh, REFRESH_MS);
+    return () => {
+      clearTimeout(first);
+      clearInterval(timer);
+    };
+  }, [router]);
+
   return (
-    <section className="sheet working">
-      <h2>{isQueued ? "Putting on the hat" : "Going through the bins"}</h2>
-      <p aria-live="polite">{problem ?? "Reading the docs and the code. Most cases take seconds; a few minutes when the AI has much to review."}</p>
+    <div className="follow">
+      {problem && (
+        <p className="problem" role="alert">
+          {problem}
+        </p>
+      )}
       <p className="muted">
-        You can leave this page and come back. <Elapsed since={openedAt} />
+        Most cases take seconds, or a few minutes when the AI has much to read. You can leave and come back.{" "}
+        <Elapsed since={openedAt} />
       </p>
-    </section>
+    </div>
   );
 }
 

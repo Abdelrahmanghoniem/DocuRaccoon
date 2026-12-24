@@ -1,11 +1,10 @@
 import { SignIn } from "@clerk/nextjs";
-import { Brand } from "@/components/Brand";
+import { AuthPage } from "@/components/AuthPage";
 
 export default function SignInPage() {
   return (
-    <main className="centered" id="main">
-      <Brand />
+    <AuthPage>
       <SignIn />
-    </main>
+    </AuthPage>
   );
 }

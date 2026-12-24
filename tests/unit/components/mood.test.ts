@@ -6,7 +6,7 @@ const reaction = (status: Parameters<typeof reactionTo>[0]["status"], counts = {
   reactionTo({ status, counts: { ...NONE, ...counts }, aiCounts: { ...NONE, ...aiCounts } });
 
 test.each([
-  ["searches while the case is queued", reaction("QUEUED"), "search"],
+  ["waits while the case is queued", reaction("QUEUED"), "idle"],
   ["searches while the case runs, whatever was found so far", reaction("RUNNING", { contradicted: 2 }), "search"],
   ["shows what the rules found", reaction("SUCCEEDED", { contradicted: 1 }), "found"],
   ["shows what the AI found", reaction("SUCCEEDED", { consistent: 4 }, { contradicted: 1 }), "found"],

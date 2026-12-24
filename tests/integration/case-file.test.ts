@@ -2,10 +2,11 @@ import { mdastFrom } from "./markdown";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DELETE as restore, POST as dismiss } from "@/app/api/findings/[id]/dismissal/route";
 import { GET as report } from "@/app/api/investigations/[id]/report/route";
+import { selectClaims, type Filter, type View } from "@/case/filter";
 import { db } from "@/server/db/client";
 import { withOwner } from "@/server/db/owner";
 import { encrypt } from "@/server/encryption";
-import { getInvestigation, getReport, listClaims, listInvestigations, type View } from "@/server/investigations/case-file";
+import { getInvestigation, getReport, listClaims, listInvestigations } from "@/server/investigations/case-file";
 import { openInvestigation } from "@/server/investigations/service";
 import { advanceInvestigation } from "@/server/jobs/advance";
 import { createUser } from "./fixtures";
@@ -72,6 +73,58 @@ describe("views", () => {
     for (const [asked, given] of [[0, 1], [-3, 1], [NaN, 1], [1e30, 2], [1.5, 1]] as const) {
       expect((await listClaims(user.id, id, "not-reviewed", asked)).page).toBe(given);
     }
+  });
+});
+
+describe("searching", () => {
+  it("finds the same claims as the demo page's filter, in the same order", async () => {
+    github.files["README.md"] += "\nSet `NOTES_REGION=eu`.\n\n`dist/out.js` is built. Set `NOTESXREGION=eu`.\n";
+    github.files[".gitignore"] = "dist\n";
+    const id = await run();
+    await withOwner(user.id, (tx) =>
+      tx.claim.createMany({
+        data: (["CONSISTENT", "NOT_REVIEWED"] as const).map((outcome) => ({
+          ownerId: user.id, investigationId: id, kind: "BEHAVIOR" as const, outcome, text: "100% of notes", path: "a.md", startLine: 1, endLine: 1,
+        })),
+      }),
+    );
+    const everything = (await listClaims(user.id, id, "all", 1)).claims;
+    expect(new Set(everything.map(({ outcome }) => outcome)).size).toBe(4);
+    const filters: Filter[] = [
+      {}, { query: "BIULD" }, { query: "notes_region" }, { query: "0%" }, { query: "\\" }, { query: "readme" }, { query: "nowhere" },
+      { severity: "HIGH" }, { severity: "LOW" }, { kind: "SCRIPT" }, { verification: "rule" }, { verification: "ai" }, { verification: "none" },
+      { severity: "HIGH", kind: "SCRIPT", verification: "rule", query: "does not exist" },
+    ];
+    for (const view of ["all", "contradicted", "inconclusive", "consistent", "dismissed"] as const) {
+      for (const filter of filters) {
+        const { claims, total } = await listClaims(user.id, id, view, 1, filter);
+        expect(claims.map((claim) => claim.id), JSON.stringify({ view, filter })).toEqual(selectClaims(everything, view, filter).map((claim) => claim.id));
+        expect(total).toBe(claims.length);
+      }
+    }
+    expect((await listClaims(user.id, id, "all", 1, { query: "notes_region" })).total).toBe(1);
+  });
+
+  it("pages across outcomes without losing or repeating a claim", async () => {
+    const id = await run();
+    await withOwner(user.id, (tx) =>
+      tx.claim.createMany({
+        data: Array.from({ length: 60 }, (_, i) => ({
+          ownerId: user.id, investigationId: id, kind: "BEHAVIOR" as const, outcome: i % 2 ? ("CONSISTENT" as const) : ("NOT_REVIEWED" as const),
+          text: `Statement ${i}`, path: "a.md", startLine: 1, endLine: 1,
+        })),
+      }),
+    );
+    const { pages, total } = await listClaims(user.id, id, "all", 1);
+    const seen: string[] = [];
+    for (let page = 1; page <= pages; page++) seen.push(...(await listClaims(user.id, id, "all", page)).claims.map((claim) => claim.id));
+    expect(seen).toHaveLength(total);
+    expect(new Set(seen).size).toBe(total);
+  });
+
+  it("sends the browser nothing about the owner", async () => {
+    const id = await run();
+    expect(JSON.stringify(await listClaims(user.id, id, "all", 1))).not.toMatch(/ownerId|contentHash|leaseToken/);
   });
 });
 

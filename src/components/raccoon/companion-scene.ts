@@ -28,14 +28,8 @@ export interface CompanionScene {
   dispose: () => void;
 }
 
-interface Options {
-  canvas: HTMLCanvasElement;
-  /** Where the raccoon's head is, in pixels from the canvas's top left corner. */
-  onMove: (x: number, y: number) => void;
-}
-
-/** The raccoon that strolls along the bottom of the app. */
-export async function startCompanion({ canvas, onMove }: Options): Promise<CompanionScene> {
+/** The raccoon that strolls along the ledge of a page's heading. */
+export async function startCompanion(canvas: HTMLCanvasElement): Promise<CompanionScene> {
   const raccoon = await Raccoon.load();
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(FIELD_OF_VIEW, 1, 0.1, 50);
@@ -45,8 +39,7 @@ export async function startCompanion({ canvas, onMove }: Options): Promise<Compa
   let mood: Mood = "idle";
   let halfWidth = 2;
   let unitPx = 100;
-  let height = 100;
-  // It comes in from the right, clamped to the shelf once that is measured.
+  // It comes in from the right, clamped to the ledge once that is measured.
   let x = 1000;
   let heading = -0.6;
   let destination: { x: number; speed: number } | null = null;
@@ -121,7 +114,6 @@ export async function startCompanion({ canvas, onMove }: Options): Promise<Compa
       nextToss = time + 0.28 + Math.random() * 0.3;
     }
     papers.update(dt);
-    onMove((x + halfWidth) * unitPx + Math.sin(heading) * unitPx * 0.4, height - unitPx * 0.95);
   };
 
   const dispose = startStage({
@@ -129,8 +121,7 @@ export async function startCompanion({ canvas, onMove }: Options): Promise<Compa
     scene,
     camera,
     onFrame,
-    onResize: (width, newHeight) => {
-      height = newHeight;
+    onResize: (width, height) => {
       unitPx = Math.min(height / VIEW_HEIGHT, TALLEST_RACCOON_PX);
       const viewHeight = height / unitPx;
       halfWidth = width / unitPx / 2;

@@ -1,11 +1,10 @@
 import "server-only";
+import { SEVERITY_LABEL, VERIFICATION, verificationOf } from "@/case/classification";
 import { count } from "@/count";
 import type { Report } from "./case-file";
 import { proseCoverage } from "./prose-coverage";
 import { lineLabel, sourceUrl } from "./source-url";
 
-const SEVERITY = { HIGH: "High", MEDIUM: "Medium", LOW: "Low" };
-const VERDICT = { VERIFIED: "Verified by rule", LIKELY: "Likely, AI judgment", INCONCLUSIVE: "Inconclusive" };
 
 /** One more backtick than any run inside, so the text cannot end its own block. */
 const ticksFor = (text: string, least: number) =>
@@ -48,12 +47,12 @@ export function toMarkdown(report: Report): string {
       countLine("Rules", counts),
       countLine(aiModel ? `AI (${inline(aiModel)})` : "AI", aiCounts),
     ].join("\n"),
-    "Rules prove a contradiction. The AI only gives a judgment, with quotes that were found in the code.",
+    `${VERIFICATION.rule.label}: ${VERIFICATION.rule.meaning} ${VERIFICATION.ai.label}: ${VERIFICATION.ai.meaning}`,
     `## Contradictions: ${total}`,
     ...contradictions.map(({ claim, finding }, index) =>
       [
         `### Contradiction ${index + 1}`,
-        `${VERDICT[finding.verdict]}. Severity: ${SEVERITY[finding.severity]}.`,
+        `${VERIFICATION[verificationOf(claim)].label}. Severity: ${SEVERITY_LABEL[finding.severity]}.`,
         block(`${finding.title}\n${finding.explanation}`),
         `The docs say, in ${link(claim.path, claim.startLine, claim.endLine)}:`,
         block(claim.text),

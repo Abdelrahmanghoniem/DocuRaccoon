@@ -1,67 +1,75 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Brand } from "@/components/Brand";
-import { RuleCoverage } from "@/components/case-file/CaseSummary";
-import type { CaseClaim } from "@/components/case-file/claim";
-import { ClaimList } from "@/components/case-file/ClaimList";
-import { Companion } from "@/components/raccoon/Companion";
-import { RaccoonMood } from "@/components/raccoon/RaccoonMood";
+import { readQuery, selectClaims, outcomeOf, type Outcome } from "@/case/filter";
+import { CaseExplorer } from "@/components/case/CaseExplorer";
+import { Coverage } from "@/components/case/Coverage";
+import { verdictOn } from "@/components/case/summary";
+import { Masthead } from "@/components/Masthead";
+import { Topbar } from "@/components/Topbar";
 import { DEMO_CASE, DEMO_SOURCE } from "@/demo/case";
-import { isView, type View } from "@/server/investigations/case-file";
+
+const countOf = (outcome: Outcome) => DEMO_CASE.claims.filter((claim) => outcomeOf(claim) === outcome).length;
+const TOTALS = {
+  contradicted: countOf("contradicted"),
+  inconclusive: countOf("inconclusive"),
+  "not-reviewed": countOf("not-reviewed"),
+  consistent: countOf("consistent"),
+  dismissed: 0,
+};
 
 export const metadata: Metadata = {
   title: "A finished case",
-  description: "Eight contradictions between the docs and the code of a small sample shop, each with its evidence.",
+  description: `${TOTALS.contradicted} contradictions between the docs and the code of a small sample shop, each with its evidence.`,
 };
-
-const OUTCOME_OF: Partial<Record<View, CaseClaim["outcome"]>> = {
-  contradicted: "CONTRADICTED",
-  inconclusive: "INCONCLUSIVE",
-  consistent: "CONSISTENT",
-  "not-reviewed": "NOT_REVIEWED",
-};
-const claimsIn = (view: View) => DEMO_CASE.claims.filter(({ outcome }) => outcome === OUTCOME_OF[view]);
 
 /** A real result of the rule engine, open to everyone. It reads no database and needs no account. */
-export default async function DemoPage({ searchParams }: { searchParams: Promise<{ view?: string | string[] }> }) {
-  const { view: requested } = await searchParams;
-  const view = isView(requested) ? requested : "contradicted";
-  const claims = claimsIn(view);
-  const totals: Record<View, number> = {
-    contradicted: claimsIn("contradicted").length,
-    inconclusive: claimsIn("inconclusive").length,
-    consistent: claimsIn("consistent").length,
-    "not-reviewed": claimsIn("not-reviewed").length,
-    dismissed: 0,
-  };
+export default async function DemoPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const query = await searchParams;
+  const { view, filter } = readQuery(query, TOTALS);
+  const claims = selectClaims(DEMO_CASE.claims, view, filter);
   return (
-    <div className="has-shelf">
-      <RaccoonMood mood="found" line={`${totals.contradicted} in one README. A personal best.`} />
-      <header className="topbar">
-        <Brand />
+    <>
+      <Topbar>
         <Link className="button button-small" href="/repositories">
-          Open your own case
+          Investigate my repository
         </Link>
-      </header>
-      <main className="page stack stack-wide" id="main">
-        <header className="page-head">
-          <div>
-            <h1 className="case-title">The sample shop case</h1>
-            <p>
-              A small web shop we planted in our own repository, with a README that lies. The findings are what the rule
-              engine reported, untouched. No AI took part.
-            </p>
-          </div>
-        </header>
-        <RuleCoverage
-          claims={DEMO_CASE.claims.length}
-          docsRead={DEMO_CASE.docsRead}
-          filesRead={DEMO_CASE.filesRead}
-          filesSkipped={DEMO_CASE.filesSkipped}
-        />
-        <ClaimList path="/demo" source={DEMO_SOURCE} totals={totals} view={view} result={{ claims, page: 1, pages: 1, total: claims.length }} />
+      </Topbar>
+      <main id="main">
+        <Masthead scene="dawn" raccoon={{ mood: "found", line: `${TOTALS.contradicted} in one README. A personal best.` }}>
+          <p className="meta">
+            <span className="status" data-status="SUCCEEDED">
+              Sample case
+            </span>
+            <a
+              className="mono"
+              href={`https://github.com/${DEMO_SOURCE.fullName}/tree/${DEMO_SOURCE.commitSha}/${DEMO_SOURCE.folder}`}
+              target="_blank"
+              rel="noreferrer"
+            >
+              <span className="visually-hidden">Commit </span>
+              {DEMO_SOURCE.commitSha.slice(0, 7)}
+            </a>
+          </p>
+          <h1 className="case-title">The sample shop</h1>
+          <p className="verdict">{verdictOn(TOTALS)}</p>
+          <p>
+            A small web shop we planted in our own repository, with a README that lies. The findings are what the rule engine
+            reported, untouched. No AI took part.
+          </p>
+        </Masthead>
+        <div className="page">
+          <CaseExplorer
+            path="/demo"
+            source={DEMO_SOURCE}
+            totals={TOTALS}
+            view={view}
+            filter={filter}
+            result={{ claims, page: 1, pages: 1, total: claims.length }}
+            initialClaim={typeof query.claim === "string" ? query.claim : undefined}
+          />
+          <Coverage claims={DEMO_CASE.claims.length} docsRead={DEMO_CASE.docsRead} filesRead={DEMO_CASE.filesRead} filesSkipped={DEMO_CASE.filesSkipped} />
+        </div>
       </main>
-      <Companion />
-    </div>
+    </>
   );
 }

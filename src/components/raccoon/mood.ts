@@ -1,19 +1,26 @@
+import type { Totals } from "@/case/filter";
+
 /** What the raccoon shows. Each mood stands for a fact the server reported, never for a guess. */
 export type Mood = "idle" | "search" | "found" | "nothing" | "unsure" | "asleep";
 
-type Counts = Record<"contradicted" | "inconclusive" | "consistent" | "not-reviewed" | "dismissed", number>;
-
 interface CaseState {
   status: "QUEUED" | "RUNNING" | "SUCCEEDED" | "PARTIAL" | "FAILED";
-  counts: Counts;
-  aiCounts: Counts;
+  counts: Totals;
+  aiCounts: Totals;
+}
+
+export interface Reaction {
+  mood: Mood;
+  /** What it says. Decoration only: the page says everything that matters. */
+  line?: string;
 }
 
 /** The raccoon's reaction to a case, with the words that go with it. */
-export function reactionTo({ status, counts, aiCounts }: CaseState): { mood: Mood; line: string } {
-  if (status === "QUEUED" || status === "RUNNING") return { mood: "search", line: "Do not mind the mess. I have a system." };
-  if (status === "FAILED") return { mood: "unsure", line: "Something interrupted me. That is all I know." };
-  const sum = (outcome: keyof Counts) => counts[outcome] + aiCounts[outcome];
+export function reactionTo({ status, counts, aiCounts }: CaseState): Required<Reaction> {
+  if (status === "QUEUED") return { mood: "idle", line: "On my way." };
+  if (status === "RUNNING") return { mood: "search", line: "Do not mind the mess. I have a system." };
+  if (status === "FAILED") return { mood: "unsure", line: "This one got away from me." };
+  const sum = (outcome: keyof Totals) => counts[outcome] + aiCounts[outcome];
   const contradicted = sum("contradicted");
   if (contradicted > 0) {
     return { mood: "found", line: contradicted === 1 ? "Got one. Look at this." : `Got ${contradicted}. Your docs have explaining to do.` };
