@@ -5,7 +5,7 @@ import type { CaseClaim } from "@/case/claim";
 
 type Answer = NonNullable<CaseClaim["answer"]>;
 
-export const ABOUT_A_MISTAKE = {
+const ABOUT_A_MISTAKE = {
   question: "Is this a real mistake?",
   options: [
     ["DOCS_WRONG", "Yes, needs fixing"],

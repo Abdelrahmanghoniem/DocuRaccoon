@@ -1,15 +1,14 @@
 import "server-only";
 import type { Verification } from "@/case/classification";
 import type { CaseClaim } from "@/case/claim";
-import { VIEWS, type Filter, type Outcome, type Totals, type View } from "@/case/filter";
+import { FIX_LIMIT } from "@/case/fix-list";
+import { PAGE_SIZE, VIEWS, type Filter, type Outcome, type Totals, type View } from "@/case/filter";
 import type { Run } from "@/case/progress";
 import type { Prisma } from "@/generated/prisma/client";
 import { withOwner } from "../db/owner";
 import { errors } from "../errors";
 
 const RECENT_LIMIT = 50;
-/** Fits on a screen, so nobody has to scroll through a long list. */
-const PAGE_SIZE = 12;
 const REPORT_LIMIT = 500;
 
 const DISMISSED = { outcome: "CONTRADICTED", answer: "DOCS_RIGHT" } satisfies Prisma.ClaimWhereInput;
@@ -85,7 +84,7 @@ export async function listInvestigations(ownerId: string) {
 /** A case and how its claims turned out. */
 export async function getInvestigation(ownerId: string, id: string) {
   const where = { investigationId: id, ownerId };
-  const [found, outcomes, dismissals, unanswered, toFix] = await withOwner(ownerId, async (tx) => [
+  const [found, outcomes, dismissals, unanswered] = await withOwner(ownerId, async (tx) => [
     await tx.investigation.findFirst({
       where: { id, ownerId },
       include: {
@@ -96,7 +95,6 @@ export async function getInvestigation(ownerId: string, id: string) {
     await tx.claim.groupBy({ by: ["outcome", "kind"], where, _count: true }),
     await tx.claim.groupBy({ by: ["kind"], where: { ...where, ...DISMISSED }, _count: true }),
     await tx.claim.count({ where: { ...where, outcome: "CONTRADICTED", answer: null } }),
-    await tx.claim.count({ where: { ...where, answer: "DOCS_WRONG" } }),
   ]);
   if (!found) throw errors.notFound("Case");
   const { job, ...investigation } = found;
@@ -123,7 +121,7 @@ export async function getInvestigation(ownerId: string, id: string) {
   // Stored together with the results of the rules, which arrive before those of the AI.
   const hasResults = investigation.docsRead !== null;
   // Kept apart, so an AI opinion is never counted among what the rules proved.
-  return { ...investigation, run, hasResults, unanswered, toFix, counts: countWhere(false), aiCounts: countWhere(true) };
+  return { ...investigation, run, hasResults, unanswered, counts: countWhere(false), aiCounts: countWhere(true) };
 }
 
 /** Same meaning as verificationOf(). */
@@ -174,18 +172,25 @@ export async function listClaims(ownerId: string, investigationId: string, view:
   });
 }
 
-export const REVIEW_LIMIT = 200;
-
-/** What a user goes through one by one: contradictions, those without an answer first, and all they called wrong themselves. */
-export async function listToReview(ownerId: string, investigationId: string): Promise<CaseClaim[]> {
+/** Everything the user confirmed as wrong, over all pages of a case. */
+export async function listToFix(ownerId: string, investigationId: string): Promise<CaseClaim[]> {
   return withOwner(ownerId, (tx) =>
     tx.claim.findMany({
-      where: { investigationId, ownerId, OR: [{ outcome: "CONTRADICTED" }, { answer: "DOCS_WRONG" }] },
-      orderBy: [{ answer: { sort: "asc", nulls: "first" } }, ...IN_ORDER],
-      take: REVIEW_LIMIT,
+      where: { investigationId, ownerId, answer: "DOCS_WRONG" },
+      orderBy: IN_ORDER,
+      take: FIX_LIMIT,
       select: SHOWN,
     }),
   );
+}
+
+/** The first contradiction without an answer, and the page of the contradictions it is on. */
+export async function firstOpen(ownerId: string, investigationId: string): Promise<{ id: string; page: number } | undefined> {
+  const claims = await withOwner(ownerId, (tx) =>
+    tx.claim.findMany({ where: { investigationId, ownerId, ...CONTRADICTED }, orderBy: IN_ORDER, select: { id: true, answer: true } }),
+  );
+  const index = claims.findIndex(({ answer }) => answer === null);
+  return index === -1 ? undefined : { id: claims[index]!.id, page: Math.floor(index / PAGE_SIZE) + 1 };
 }
 
 /** Everything a report shows. False alarms are only counted. */

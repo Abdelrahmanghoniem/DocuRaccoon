@@ -1125,7 +1125,6 @@ select.input {
 
 .row-button {
   position: relative;
-  scroll-margin-top: calc(var(--bar-height) + 0.5rem);
   display: flex;
   align-items: center;
   gap: 0.7rem;
@@ -1221,19 +1220,8 @@ select.input {
 .row-evidence {
   padding: 0.75rem 1rem 1.25rem;
   overflow: clip;
-  animation: unfold 280ms var(--ease);
-}
-
-@keyframes unfold {
-  from {
-    height: 0;
-    padding-block: 0;
-    opacity: 0;
-  }
-
-  to {
-    height: auto;
-  }
+  /* No change of height: the row scrolls to the top while this appears. */
+  animation: arrive 260ms var(--ease);
 }
 
 /* The row right above already says these. */
@@ -1310,6 +1298,7 @@ select.input {
 
 /* The evidence is laid out: the note from the left, the code from the right, then the string between them. */
 .evidence-head,
+.evidence > .fix,
 .evidence > .answer,
 .evidence > .more {
   animation: arrive 260ms var(--ease) backwards;
@@ -1323,12 +1312,22 @@ select.input {
   --from: -18px;
 }
 
+.evidence > .fix,
 .evidence > .answer {
   animation-delay: 110ms;
 }
 
 .evidence > .more {
   animation-delay: 150ms;
+}
+
+/* Reached with the arrow keys: the next one is simply there. An answer to it is still stamped. */
+[data-still] .evidence *:not(.stamp),
+[data-still] .evidence ::before,
+.split:has([data-still]) .row-button,
+.split:has([data-still]) .row-button::before {
+  animation: none !important;
+  transition: none;
 }
 
 @keyframes lay {
@@ -1411,7 +1410,6 @@ select.input {
   --result-tint: transparent;
   color: var(--ink);
   box-shadow: 0 10px 24px -12px #000a;
-  rotate: -0.6deg;
 }
 
 .side-docs mark {
@@ -1642,8 +1640,7 @@ mark {
   cursor: pointer;
 }
 
-.answer > p:first-child,
-.review-bar > p:first-child {
+.answer > p:first-child {
   font-weight: 600;
 }
 
@@ -1699,124 +1696,28 @@ mark {
   color: var(--muted);
 }
 
-/* Going through a case, one question at a time ------------------------------ */
+/* What is left to fix ------------------------------------------------------ */
 
-.review {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 1.25rem;
-  width: 100%;
-  max-width: 60rem;
-}
-
-.page:has(> .review) {
-  width: min(100% - 2rem, 60rem);
-}
-
-.review-progress {
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-}
-
-.review-progress progress {
-  flex: 1;
-  height: 8px;
-  overflow: hidden;
-  border: 0;
-  border-radius: 4px;
-  background: var(--raised);
-  appearance: none;
-}
-
-.review-progress ::-webkit-progress-bar {
-  background: var(--raised);
-}
-
-.review-progress ::-webkit-progress-value {
-  background: var(--brass);
-  transition: inline-size 0.4s var(--ease);
-}
-
-.review-progress ::-moz-progress-bar {
-  background: var(--brass);
-  transition: inline-size 0.4s var(--ease);
-}
-
-.review-card,
-.review-card > header {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 1.5rem;
-}
-
-.review-card > header {
-  gap: 0.7rem;
-}
-
-.review-card {
-  --from: 36px;
-
-  animation: lay 340ms var(--ease);
-}
-
-.review-card[data-back] {
-  --from: -36px;
-}
-
-.review-done {
-  animation: arrive 340ms var(--ease);
-}
-
-.review-done > header img {
-  animation: stamp 420ms cubic-bezier(0.3, 1.5, 0.5, 1) 80ms backwards;
-}
-
-.review-card .stamp {
-  background: var(--bg);
-}
-
-.review h1 {
-  font-size: clamp(1.5rem, 1.2rem + 1.4vw, 2.2rem);
-}
-
-.review h1:focus {
-  outline: none;
-}
-
-.review-lead {
-  font-size: 1.1rem;
-}
-
-/* Always within reach, however long the evidence is. */
-.review-bar {
-  position: sticky;
-  bottom: 0;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.6rem 1.25rem;
-  padding-block: 0.9rem;
-  border-top: 1px solid var(--line);
-  background: var(--bg);
-}
-
-.review-buttons {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.6rem;
-}
-
-.review-done > header {
-  display: flex;
-  align-items: center;
-  gap: 1.25rem;
-}
-
-.review-done > header > div,
-.review-done > .panel {
+.fixes {
   display: grid;
   gap: 0.6rem;
+}
+
+.fix {
+  max-width: 70ch;
+}
+
+.fix strong {
+  display: block;
+  color: var(--muted);
+  font-size: 0.95rem;
+  font-weight: 400;
+}
+
+.to-fixes {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
 }
 
 .fix-list {
@@ -2176,90 +2077,116 @@ mark {
   justify-self: start;
 }
 
-.example {
+.hero-text .hero-note {
+  color: var(--muted);
+  font-size: 1rem;
+}
+
+/* A README on paper. The answer comes from the code, so it stands on the dark side. */
+.question {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   grid-column: 2;
   grid-row: 1 / 3;
   align-self: center;
-  gap: 1rem;
+  gap: 0.35rem;
   margin-bottom: 3rem;
   box-shadow: 0 18px 40px -18px #000a;
 }
 
-.example h2 {
+.question h2 {
   font-size: 1.25rem;
 }
 
-.example-more {
-  max-width: none;
-  padding-top: 0.75rem;
-  border-top: 1px solid var(--line);
-}
-
-.home {
-  gap: 4rem;
-  padding-block: 3.5rem 4rem;
-}
-
-.home > section {
+/* One grid for the lines and the answer, so the answer can stand under its line or below all of them. */
+.question-lines {
   display: grid;
-  gap: 0.6rem;
+  grid-template-columns: minmax(0, 1fr);
+  margin-top: 0.65rem;
 }
 
-.home h2 {
-  font-family: var(--font-display), Georgia, serif;
-  font-size: clamp(1.5rem, 1.3rem + 0.9vw, 2rem);
-  font-weight: 400;
+.question-lines li {
+  display: contents;
 }
 
-.lead {
-  margin-bottom: 1.25rem;
-  color: var(--muted);
-}
-
-.how {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 2rem;
-  counter-reset: step;
-}
-
-.how li {
-  display: grid;
-  align-content: start;
-  gap: 0.5rem;
-}
-
-.how li > p {
-  color: var(--muted);
-}
-
-.how h3 {
-  font-size: 1.1rem;
-}
-
-.how h3::before {
-  counter-increment: step;
-  content: counter(step) ". ";
-}
-
-.how-scene {
-  position: relative;
-  isolation: isolate;
+.question-line {
+  --muted: #6a5a41;
+  --result: #d3c2a0;
   display: flex;
-  justify-content: end;
-  height: 8.5rem;
-  margin-bottom: 0.4rem;
-  padding-right: 1rem;
-  overflow: hidden;
-  border: 1px solid var(--line);
-  border-radius: 10px;
+  align-items: center;
+  gap: 0.8rem;
+  min-height: 44px;
+  padding: 0.35rem 0.9rem 0.35rem 0;
+  border: 0;
+  background: #f4ead5;
+  color: #2b2114;
+  font: inherit;
+  font-size: 0.92rem;
+  line-height: 1.4;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--quick);
 }
 
-.how-scene img {
-  width: auto;
-  height: 7rem;
-  align-self: end;
+.question-line:hover {
+  background: #ece0c5;
+}
+
+.question-line[aria-expanded="true"] {
+  background: #e2d2ae;
+  font-weight: 600;
+}
+
+.question-line:focus-visible {
+  outline-color: #2b2114;
+  outline-offset: -3px;
+}
+
+.question-line .mono {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.question-line .line-number {
+  align-self: stretch;
+  display: grid;
+  align-items: center;
+}
+
+.question-line .result-icon {
+  --bar: #fff;
+}
+
+.question-line .result-icon[data-result="contradicted"] {
+  --result: #b3301f;
+}
+
+.question-line .result-icon[data-result="consistent"] {
+  --result: #1f6b49;
+}
+
+.question-answer {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 0.7rem;
+  padding-block: 1rem;
+  animation: arrive 260ms var(--ease);
+}
+
+.question-more a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+@media (min-width: 48rem) {
+  /* A steady height, so the page does not move from one line to the next. */
+  .question-answer {
+    order: 1;
+    min-height: 12.5rem;
+  }
 }
 
 /* Smaller screens ---------------------------------------------------------- */
@@ -2272,7 +2199,7 @@ mark {
     padding-top: 2rem;
   }
 
-  .example {
+  .question {
     grid-column: auto;
     grid-row: auto;
     margin-block: 2rem 0;
@@ -2380,6 +2307,19 @@ mark {
     padding-inline: 0.7rem;
   }
 
+  /* Large enough for a finger. */
+  .tab,
+  .excerpt figcaption a,
+  .more summary,
+  .coverage summary {
+    min-height: 44px;
+  }
+
+  .meta a {
+    margin-block: -0.75rem;
+    padding-block: 0.75rem;
+  }
+
   .answer .actions {
     display: grid;
     grid-template-columns: 1fr 1fr;
@@ -2416,30 +2356,6 @@ mark {
 
   .search-row .input {
     max-width: none;
-  }
-
-  .how {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .review-buttons {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    width: 100%;
-  }
-
-  .review-buttons .button {
-    padding-inline: 0.5rem;
-  }
-
-  .review-done > header > img {
-    width: 96px;
-    height: auto;
-  }
-
-  .home {
-    gap: 3rem;
-    padding-block: 2.5rem 3rem;
   }
 
   .line-number {

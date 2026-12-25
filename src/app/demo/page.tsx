@@ -4,7 +4,6 @@ import { readQuery, selectClaims, outcomeOf, type Outcome } from "@/case/filter"
 import { CaseExplorer } from "@/components/case/CaseExplorer";
 import { Coverage } from "@/components/case/Coverage";
 import { Masthead } from "@/components/Masthead";
-import { LinkPending } from "@/components/LinkPending";
 import { PageTransition } from "@/components/Transitions";
 import { Topbar } from "@/components/Topbar";
 import { DEMO_CASE, DEMO_SOURCE } from "@/demo/case";
@@ -53,12 +52,6 @@ export default async function DemoPage({ searchParams }: { searchParams: Promise
           </p>
           <h1 className="case-title">The sample shop</h1>
           <p className="muted">A made-up shop with a README that lies. The findings are real, and no AI took part.</p>
-          <div className="actions">
-            <Link className="button" href="/demo/review">
-              Review one by one
-              <LinkPending />
-            </Link>
-          </div>
         </Masthead>
         <PageTransition>
           <div className="page">
@@ -70,6 +63,7 @@ export default async function DemoPage({ searchParams }: { searchParams: Promise
               filter={filter}
               result={{ claims, page: 1, pages: 1, total: claims.length }}
               unanswered={TOTALS.contradicted}
+              toFix={[]}
               isPractice
               initialClaim={typeof query.claim === "string" ? query.claim : undefined}
             />

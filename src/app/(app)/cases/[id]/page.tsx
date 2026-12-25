@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { ViewTransition } from "react";
 import { notFound } from "next/navigation";
 import { readQuery, type Outcome, type Totals } from "@/case/filter";
@@ -9,7 +8,6 @@ import { Coverage } from "@/components/case/Coverage";
 import { Follow } from "@/components/case/Follow";
 import { RunView } from "@/components/case/RunView";
 import { verdictOn } from "@/components/case/summary";
-import { LinkPending } from "@/components/LinkPending";
 import { Masthead } from "@/components/Masthead";
 import { PageTransition } from "@/components/Transitions";
 import { reactionTo } from "@/components/raccoon/mood";
@@ -17,7 +15,7 @@ import { onDay } from "@/dates";
 import { groq } from "@/server/ai/groq";
 import { requirePageUser } from "@/server/auth/session";
 import { AppError } from "@/server/errors";
-import { getInvestigation, listClaims } from "@/server/investigations/case-file";
+import { firstOpen, getInvestigation, listClaims, listToFix } from "@/server/investigations/case-file";
 import { proseCoverage } from "@/server/investigations/prose-coverage";
 
 export const metadata: Metadata = { title: "Case" };
@@ -49,7 +47,7 @@ const STATUS_LABEL = {
 export default async function CasePage({ params, searchParams }: Props) {
   const user = await requirePageUser();
   const investigation = await load(user.id, (await params).id);
-  const { id, status, repository, commitSha, createdAt, finishedAt, counts, aiCounts, unanswered, toFix, hasResults } = investigation;
+  const { id, status, repository, commitSha, createdAt, finishedAt, counts, aiCounts, hasResults } = investigation;
   const isRunning = status === "QUEUED" || status === "RUNNING";
   const totals = Object.fromEntries(Object.entries(counts).map(([name, n]) => [name, n + aiCounts[name as Outcome]])) as Totals;
   return (
@@ -73,33 +71,25 @@ export default async function CasePage({ params, searchParams }: Props) {
             This case could not be finished. {investigation.failureReason}
           </p>
         )}
-        {(hasResults || !isRunning) && (
+        {!isRunning && (
           // The key gives a new case fresh buttons when "Investigate again" leads from one case to the next.
           <div className="actions" key={id}>
-            {hasResults && unanswered + toFix > 0 && (
-              <Link className="button" href={`/cases/${id}/review`}>
-                {unanswered > 0 ? "Review one by one" : "Open your fix list"}
-                <LinkPending />
-              </Link>
-            )}
-            {hasResults && !isRunning && (
+            {hasResults && (
               // A plain link: this address is a download, so it must not be prefetched.
               <a className="button" href={`/api/investigations/${id}/report`} download>
                 Download report
               </a>
             )}
-            {!isRunning && (
-              <ActionButton
-                url="/api/investigations"
-                method="POST"
-                body={{ githubId: repository.githubId }}
-                busyLabel="Opening case"
-                openCase
-                isPrimary={status === "FAILED"}
-              >
-                Investigate again
-              </ActionButton>
-            )}
+            <ActionButton
+              url="/api/investigations"
+              method="POST"
+              body={{ githubId: repository.githubId }}
+              busyLabel="Opening case"
+              openCase
+              isPrimary={status === "FAILED"}
+            >
+              Investigate again
+            </ActionButton>
           </div>
         )}
       </Masthead>
@@ -139,6 +129,7 @@ async function Results({ ownerId, investigation, totals, query }: ResultsProps) 
   const { id, repository, commitSha, counts, docsRead, filesRead, filesSkipped } = investigation;
   const { view, filter, page } = readQuery(query, totals);
   const { summary, gap } = proseCoverage(investigation);
+  const [result, toFix, open] = await Promise.all([listClaims(ownerId, id, view, page, filter), listToFix(ownerId, id), firstOpen(ownerId, id)]);
   return (
     <>
       {gap && <p className="notice">{gap} Investigate again later to continue.</p>}
@@ -149,8 +140,10 @@ async function Results({ ownerId, investigation, totals, query }: ResultsProps) 
         totals={totals}
         view={view}
         filter={filter}
-        result={await listClaims(ownerId, id, view, page, filter)}
+        result={result}
         unanswered={investigation.unanswered}
+        firstOpen={open}
+        toFix={toFix}
         initialClaim={typeof query.claim === "string" ? query.claim : undefined}
       />
       <Coverage

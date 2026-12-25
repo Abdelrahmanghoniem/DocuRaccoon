@@ -27,7 +27,7 @@ export function Coverage({ claims, docsRead, filesRead, filesSkipped, prose }: P
   );
 }
 
-export function Legend() {
+function Legend() {
   return (
     <div className="legend">
       <dl>

@@ -6,7 +6,7 @@ import { selectClaims, type Filter, type View } from "@/case/filter";
 import { db } from "@/server/db/client";
 import { withOwner } from "@/server/db/owner";
 import { encrypt } from "@/server/encryption";
-import { getInvestigation, getReport, listClaims, listInvestigations, listToReview } from "@/server/investigations/case-file";
+import { getInvestigation, getReport, listClaims, listInvestigations, listToFix, firstOpen } from "@/server/investigations/case-file";
 import { getScore } from "@/server/investigations/score";
 import { openInvestigation } from "@/server/investigations/service";
 import { advanceInvestigation } from "@/server/jobs/advance";
@@ -223,19 +223,33 @@ describe("answering", () => {
     const claim = await consistentClaim(id);
     expect((await say("DOCS_WRONG", claim.id)).status).toBe(204);
     expect(await consistentClaim(id)).toMatchObject({ outcome: "CONSISTENT", answer: "DOCS_WRONG" });
-    expect((await listToReview(user.id, id)).map((item) => item.id)).toContain(claim.id);
+    expect((await listToFix(user.id, id)).map((item) => item.id)).toContain(claim.id);
     expect((await consistentClaim(await run())).answer).toBeNull();
   });
 
-  it("puts what has no answer first in a review", async () => {
-    github.files["README.md"] += "\nAnd `npm run tset`.\n";
+  it("lists what to fix from the whole case, for its owner only", async () => {
     const id = await run();
-    const [first] = await listToReview(user.id, id);
-    await dismiss(first!.id);
-    const answers = (await listToReview(user.id, id)).map(({ answer }) => answer);
-    expect(answers.length).toBeGreaterThan(1);
-    expect(answers.at(-1)).toBe("DOCS_RIGHT");
-    expect(answers[0]).toBeNull();
+    const claim = (await biuld(id))!.claim;
+    expect(await listToFix(user.id, id)).toEqual([]);
+    await say("DOCS_WRONG", claim.id);
+    expect((await listToFix(user.id, id)).map((item) => item.id)).toEqual([claim.id]);
+    expect(await listToFix((await createUser()).id, id)).toEqual([]);
+    await say("DOCS_RIGHT", claim.id);
+    expect(await listToFix(user.id, id)).toEqual([]);
+  });
+
+  it("finds the first open contradiction, also on a later page", async () => {
+    github.files["README.md"] += Array.from({ length: 14 }, (_, n) => `\nRun \`npm run missing-${n}\`.\n`).join("");
+    const id = await run();
+    const { claims, pages } = await listClaims(user.id, id, "contradicted", 1);
+    expect(pages).toBe(2);
+    expect(await firstOpen(user.id, id)).toEqual({ id: claims[0]!.id, page: 1 });
+    for (const claim of claims) await say("DOCS_WRONG", claim.id);
+    const second = (await listClaims(user.id, id, "contradicted", 2)).claims;
+    expect(await firstOpen(user.id, id)).toEqual({ id: second[0]!.id, page: 2 });
+    expect(await firstOpen((await createUser()).id, id)).toBeUndefined();
+    for (const claim of second) await say("DOCS_WRONG", claim.id);
+    expect(await firstOpen(user.id, id)).toBeUndefined();
   });
 
   it("counts how often the results were right, each claim once over all cases", async () => {

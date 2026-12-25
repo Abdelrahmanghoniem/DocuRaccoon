@@ -1,6 +1,9 @@
 import { KIND_LABEL, SEVERITY_LABEL, verificationOf, type Verification } from "./classification";
 import type { CaseClaim } from "./claim";
 
+/** How many findings a list shows at a time. Fits on a screen, so nobody has to scroll through a long list. */
+export const PAGE_SIZE = 12;
+
 /** How claims are counted. "Contradicted" leaves out "dismissed": what the user called a false alarm. */
 export type Outcome = "contradicted" | "inconclusive" | "not-reviewed" | "consistent" | "dismissed";
 
@@ -24,6 +27,15 @@ export interface Filter {
 
 export type Totals = Record<Outcome, number>;
 export const totalOf = (totals: Totals, view: View) => VIEWS[view].reduce((sum, outcome) => sum + totals[outcome], 0);
+
+/** The tabs of a case. One with nothing in it leads nowhere, so it is there only while it is open. */
+export const tabsOf = (totals: Totals, view: View): View[] =>
+  (["all", "contradicted", "consistent", "inconclusive", "dismissed"] as const).filter(
+    (item) => item === "all" || item === view || totalOf(totals, item) > 0,
+  );
+
+/** A list that fits on one page needs no search. A filter that is on must stay visible, or nobody could turn it off. */
+export const needsFilters = (totals: Totals, view: View, filter: Filter) => totalOf(totals, view) > PAGE_SIZE || isFiltering(filter);
 
 type Query = Record<string, string | string[] | undefined>;
 

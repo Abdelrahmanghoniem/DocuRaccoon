@@ -1,5 +1,8 @@
 # One night, one case: the redesign
 
+[One place to work](2026-12-24-one-place-to-work-design.md) later changed the home page and the case page. The look, the words and the
+raccoon are still as described here.
+
 Replaces the look of [the raccoon office](2026-12-23-raccoon-office-redesign.md). The owner set the direction and
 delegated the decisions. This records them.
 

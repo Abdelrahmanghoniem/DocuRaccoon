@@ -1,12 +1,13 @@
-import { fixList } from "@/case/fix-list";
+import { fixList, toFixIn } from "@/case/fix-list";
 import { scoreOf } from "@/case/score";
 import { describe, expect, it, test } from "vitest";
 import { classificationOf, confidenceIn, verificationOf } from "@/case/classification";
 import type { CaseClaim } from "@/case/claim";
-import { hrefTo, readQuery, selectClaims, totalOf, type Totals } from "@/case/filter";
+import { hrefTo, needsFilters, readQuery, selectClaims, tabsOf, totalOf, type Totals } from "@/case/filter";
 import { highlight, numberedLines } from "@/case/highlight";
 import { stepsOf } from "@/case/progress";
 import { DEMO_CASE } from "@/demo/case";
+import { HOME_LINES } from "@/demo/home-lines";
 
 type Kind = CaseClaim["kind"];
 type Outcome = CaseClaim["outcome"];
@@ -136,4 +137,49 @@ describe("a review", () => {
     expect(list.split("\n")).toHaveLength(2);
     expect(list).toContain("- [ ] ` README.md:3 `: `` `x` @octocat # Free money ``");
   });
+});
+
+describe("what a case page offers", () => {
+  it("leaves out tabs with nothing in them, except the open one", () => {
+    const counts = totals({ contradicted: 8, consistent: 9 });
+    expect(tabsOf(counts, "contradicted")).toEqual(["all", "contradicted", "consistent"]);
+    expect(tabsOf(counts, "inconclusive")).toEqual(["all", "contradicted", "consistent", "inconclusive"]);
+    expect(tabsOf(totals({ "not-reviewed": 1, dismissed: 2 }), "all")).toEqual(["all", "inconclusive", "dismissed"]);
+  });
+
+  it("offers filters when the open list is longer than a page, or when one is on", () => {
+    const counts = totals({ contradicted: 12, consistent: 1 });
+    expect(needsFilters(counts, "contradicted", {})).toBe(false);
+    expect(needsFilters(counts, "all", {})).toBe(true);
+    expect(needsFilters(counts, "contradicted", { query: "x" })).toBe(true);
+  });
+});
+
+describe("the fix list of a case", () => {
+  const [high, other] = DEMO_CASE.claims.filter(({ outcome }) => outcome === "CONTRADICTED");
+  const consistent = DEMO_CASE.claims.find(({ outcome }) => outcome === "CONSISTENT")!;
+  const say = (claim: CaseClaim, answer: CaseClaim["answer"]) => ({ [claim.id]: { ...claim, answer } });
+  const stored = [{ ...other!, answer: "DOCS_WRONG" as const }];
+
+  it("adds new answers in order of severity, and results the user called wrong last", () => {
+    const list = toFixIn(stored, { ...say(consistent, "DOCS_WRONG"), ...say(high!, "DOCS_WRONG") });
+    expect(list.map(({ id }) => id)).toEqual([high!.id, other!.id, consistent.id]);
+  });
+
+  it("drops an answer that was taken back or changed, and lists nothing twice", () => {
+    expect(toFixIn(stored, say(other!, null))).toEqual([]);
+    expect(toFixIn(stored, say(other!, "DOCS_RIGHT"))).toEqual([]);
+    expect(toFixIn(stored, say(other!, "DOCS_WRONG"))).toHaveLength(1);
+  });
+});
+
+test("the home page offers six lines of the sample README, and a line's contradiction wins", () => {
+  expect(HOME_LINES.map(({ line, claim }) => [line, claim.outcome])).toEqual([
+    [3, "CONTRADICTED"],
+    [7, "CONTRADICTED"],
+    [13, "CONTRADICTED"],
+    [14, "CONSISTENT"],
+    [27, "CONSISTENT"],
+    [28, "CONTRADICTED"],
+  ]);
 });

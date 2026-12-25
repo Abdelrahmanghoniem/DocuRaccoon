@@ -122,12 +122,12 @@ Every claim is **Contradicted**, **Consistent** or **Inconclusive**, and says wh
 question below it to move on to the next. "How do we know?" has the reasoning. Both
 sides link to the exact lines of the commit. "Download report" gives one Markdown file, ready for an issue.
 
-**Review** goes through the contradictions one at a time, in plain words, with one question: is this a real mistake? What
-you confirm becomes a fix list you can copy into an issue. A false alarm leaves the counts and stays away in later cases
+Each contradiction says in plain words why it matters and how to fix it, with one question: is this a real mistake? What
+you confirm is added to the fix list below the findings, which you can copy into an issue. A false alarm leaves the counts and stays away in later cases
 of that repository until the claim or the problem changes. (The AI may cite other code for the same claim. That counts as
 a new finding.) You can also say "the docs are right" or "the docs are wrong" about any other result. Your answer stands
 beside the result and never changes it. The Cases page counts how often you agreed. Try it without an account at
-`/demo/review`.
+`/demo`.
 
 ## How accurate it is
 

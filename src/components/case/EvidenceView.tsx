@@ -2,6 +2,7 @@ import Image from "next/image";
 import { CLASSIFICATION, classificationOf, confidenceIn, KIND_LABEL, VERIFICATION, verificationOf } from "@/case/classification";
 import type { CaseClaim, CaseEvidence } from "@/case/claim";
 import { highlight, numberedLines } from "@/case/highlight";
+import { PLAIN } from "@/case/plain";
 import { count } from "@/count";
 import { lineLabel, sourceUrl } from "@/server/investigations/source-url";
 import { ResultBadge, SeverityTag, Stamp, VerificationBadge } from "./Badges";
@@ -28,6 +29,7 @@ export function EvidenceView({ claim, source, children }: Props) {
   const { finding, kind } = claim;
   const result = classificationOf(claim);
   const by = verificationOf(claim);
+  const isContradicted = result === "contradicted";
   return (
     <article className="evidence">
       <header className="evidence-head">
@@ -35,14 +37,20 @@ export function EvidenceView({ claim, source, children }: Props) {
           <ResultBadge result={result} />
           {/* An opinion must not pass for proof. That a rule proved something can wait in the details. */}
           {by === "ai" && <VerificationBadge by={by} />}
-          {finding && result === "contradicted" && <SeverityTag severity={finding.severity} />}
+          {finding && isContradicted && <SeverityTag severity={finding.severity} />}
         </p>
         {/* Without a finding, the title is the line of the docs that stands right below. */}
         <h3 className={finding ? undefined : "visually-hidden"}>{titleOf(claim)}</h3>
         {/* A rule's finding is plain from the two sides. What an AI means needs its words. */}
         {by === "ai" && finding && <p>{finding.explanation}</p>}
+        {isContradicted && <p>{PLAIN[kind].matters}</p>}
       </header>
       <Comparison claim={claim} source={source} />
+      {(isContradicted || claim.answer === "DOCS_WRONG") && (
+        <p className="fix">
+          <strong>How to fix it</strong> {PLAIN[kind].fix}
+        </p>
+      )}
       {children}
       <details className="more">
         <summary>How do we know?</summary>
@@ -60,7 +68,6 @@ export function EvidenceView({ claim, source, children }: Props) {
 export function Comparison({ claim, source }: { claim: CaseClaim; source: Source }) {
   const { finding } = claim;
   const result = classificationOf(claim);
-  const evidence = finding?.evidence ?? [];
   return (
     <div className="versus-frame">
       <div className="versus" data-result={result}>
@@ -74,14 +81,18 @@ export function Comparison({ claim, source }: { claim: CaseClaim; source: Source
           <p className="side-title">
             {result === "contradicted" ? "Your code says" : "What we found"}
           </p>
-          {evidence.length === 0 && <NoExcerpt claim={claim} />}
-          {evidence.map((item) => (
-            <EvidenceItem key={item.id} item={item} claim={claim} source={source} />
-          ))}
+          <CodeSide claim={claim} source={source} />
         </section>
       </div>
     </div>
   );
+}
+
+/** What the code does, or why there is nothing to show. */
+export function CodeSide({ claim, source, limit }: { claim: CaseClaim; source: Source; limit?: number }) {
+  const evidence = claim.finding?.evidence ?? [];
+  if (evidence.length === 0) return <NoExcerpt claim={claim} />;
+  return evidence.slice(0, limit).map((item) => <EvidenceItem key={item.id} item={item} claim={claim} source={source} />);
 }
 
 function NoExcerpt({ claim }: { claim: CaseClaim }) {
