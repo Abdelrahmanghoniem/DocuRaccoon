@@ -1,7 +1,7 @@
-import { UserButton } from "@clerk/nextjs";
-import { Brand } from "@/components/Brand";
 import { NavLinks } from "@/components/NavLinks";
-import { Companion } from "@/components/raccoon/Companion";
+import { AccountMenu } from "@/components/site/AccountMenu";
+import { Footer } from "@/components/site/Footer";
+import { Topbar } from "@/components/Topbar";
 
 /**
  * Shared frame only. Each page calls requirePageUser() itself, because layouts do not re-run on navigation.
@@ -9,16 +9,13 @@ import { Companion } from "@/components/raccoon/Companion";
  */
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="has-shelf">
-      <header className="topbar">
-        <Brand />
+    <>
+      <Topbar>
         <NavLinks />
-        <UserButton />
-      </header>
-      <main className="page" id="main">
-        {children}
-      </main>
-      <Companion />
-    </div>
+        <AccountMenu />
+      </Topbar>
+      <main id="main">{children}</main>
+      <Footer />
+    </>
   );
 }

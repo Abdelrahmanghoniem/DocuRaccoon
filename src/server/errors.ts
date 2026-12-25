@@ -33,10 +33,10 @@ export const errors = {
   githubNotConnected: () => new AppError("GITHUB_NOT_CONNECTED", "Connect GitHub again to continue."),
   githubUnavailable: () => new AppError("GITHUB_UNAVAILABLE", "GitHub did not answer. Try again in a moment."),
   githubRateLimited: () => new AppError("GITHUB_RATE_LIMITED", "GitHub's request limit is used up. Try again later."),
-  caseNotFinished: () => new AppError("CASE_NOT_FINISHED", "This case has no results, so there is no report."),
-  repositoryEmpty: () => new AppError("REPOSITORY_EMPTY", "This repository has no commits yet."),
-  repositoryTooLarge: () => new AppError("REPOSITORY_TOO_LARGE", "This repository is too large to investigate."),
-  dailyLimit: (limit: number) => new AppError("DAILY_LIMIT", `You can open ${limit} cases a day. Try again tomorrow.`),
+  caseNotFinished: () => new AppError("CASE_NOT_FINISHED", "This check has no results, so there is no report."),
+  repositoryEmpty: () => new AppError("REPOSITORY_EMPTY", "This project is still empty."),
+  repositoryTooLarge: () => new AppError("REPOSITORY_TOO_LARGE", "This project is too large to check."),
+  dailyLimit: (limit: number) => new AppError("DAILY_LIMIT", `You can start ${limit} checks a day. Try again tomorrow.`),
   /** Also used for resources owned by someone else, so their existence is not revealed. */
   notFound: (what: string) => new AppError("NOT_FOUND", `${what} not found.`),
 };

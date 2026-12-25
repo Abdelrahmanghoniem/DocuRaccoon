@@ -19,6 +19,8 @@ export interface Fragment {
   /** The sentence or table row the fragment belongs to. */
   context: string;
   heading: string;
+  /** Inside a link. What it names is wherever the link leads, and the link itself is checked. */
+  isLinkText: boolean;
 }
 
 export interface Document {
@@ -70,7 +72,7 @@ export function parseDocument({ path, content }: SourceFile): Document {
     const add = (type: Fragment["type"], value: string, at = line, language?: string) => {
       if (value.length > MAX_FRAGMENT_LENGTH) return;
       const endLine = type === "prose" ? node.position!.end.line : at;
-      document.fragments.push({ type, value, line: at, endLine, language, context: contextOf(node, ancestors), heading });
+      document.fragments.push({ type, value, line: at, endLine, language, context: contextOf(node, ancestors), heading, isLinkText: ancestors.some(({ type }) => type === "link" || type === "linkReference") });
     };
 
     if (node.type === "code") {

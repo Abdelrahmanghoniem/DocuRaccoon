@@ -1,25 +1,10 @@
 import "server-only";
+import { block, inline } from "@/case/as-code";
+import { SEVERITY_LABEL, VERIFICATION, verificationOf } from "@/case/classification";
 import { count } from "@/count";
 import type { Report } from "./case-file";
 import { proseCoverage } from "./prose-coverage";
 import { lineLabel, sourceUrl } from "./source-url";
-
-const SEVERITY = { HIGH: "High", MEDIUM: "Medium", LOW: "Low" };
-const VERDICT = { VERIFIED: "Verified by rule", LIKELY: "Likely, AI judgment", INCONCLUSIVE: "Inconclusive" };
-
-/** One more backtick than any run inside, so the text cannot end its own block. */
-const ticksFor = (text: string, least: number) =>
-  "`".repeat(Math.max(least, ...(text.match(/`+/g) ?? []).map((run) => run.length + 1)));
-
-/** Text from a repository or the AI only appears as code, so it cannot add links, images, mentions or HTML. */
-const block = (text: string) => {
-  const fence = ticksFor(text, 3);
-  return `${fence}text\n${text}\n${fence}`;
-};
-const inline = (text: string) => {
-  const ticks = ticksFor(text, 1);
-  return `${ticks} ${text.replace(/\s+/g, " ")} ${ticks}`;
-};
 
 type Counts = Report["counts"];
 const countLine = (method: string, counts: Counts) =>
@@ -38,22 +23,22 @@ export function toMarkdown(report: Report): string {
     "# Documentation report",
     `Repository: ${inline(repository.fullName)}  \nCommit: ${inline(commitSha)}  \nFinished: ${finishedAt?.toISOString() ?? "unknown"}`,
     report.status === "PARTIAL" &&
-      "**This case is only partly reviewed.** Some statements were not checked. They may or may not be right.",
+      "**This project is only partly reviewed.** Some statements were not checked. They may or may not be right.",
     `Read ${count(docsRead ?? 0, "document")} and ${count(filesRead ?? 0, "file")}. ${count(filesSkipped ?? 0, "file")} could not be read.`,
     prose.summary,
     prose.gap,
     [
-      "| Checked by | Contradicted | Inconclusive | Consistent | Not reviewed | Dismissed |",
+      "| Checked by | Mismatches | Can’t tell | Matches | Not checked | False alarms |",
       "|---|---|---|---|---|---|",
       countLine("Rules", counts),
       countLine(aiModel ? `AI (${inline(aiModel)})` : "AI", aiCounts),
     ].join("\n"),
-    "Rules prove a contradiction. The AI only gives a judgment, with quotes that were found in the code.",
-    `## Contradictions: ${total}`,
+    `${VERIFICATION.rule.label}: ${VERIFICATION.rule.meaning} ${VERIFICATION.ai.label}: ${VERIFICATION.ai.meaning}`,
+    `## Mismatches: ${total}`,
     ...contradictions.map(({ claim, finding }, index) =>
       [
-        `### Contradiction ${index + 1}`,
-        `${VERDICT[finding.verdict]}. Severity: ${SEVERITY[finding.severity]}.`,
+        `### Mismatch ${index + 1}`,
+        `${VERIFICATION[verificationOf(claim)].label}. Severity: ${SEVERITY_LABEL[finding.severity]}.`,
         block(`${finding.title}\n${finding.explanation}`),
         `The docs say, in ${link(claim.path, claim.startLine, claim.endLine)}:`,
         block(claim.text),

@@ -10,6 +10,9 @@ export async function requireUser(): Promise<{ id: string }> {
   return ensureUser(userId);
 }
 
+/** Only for what a public page shows, such as "Log in" or "Log out". Never a reason to give out data. */
+export const isLoggedIn = async (): Promise<boolean> => Boolean((await auth()).userId);
+
 /** Same, for pages: signed-out visitors go to sign-in. Call it in every private page, not only in the layout. */
 export async function requirePageUser(): Promise<{ id: string }> {
   const { userId, redirectToSignIn } = await auth();

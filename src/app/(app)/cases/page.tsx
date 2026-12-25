@@ -1,92 +1,88 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { RaccoonMood } from "@/components/raccoon/RaccoonMood";
-import { count } from "@/count";
+import { Suspense } from "react";
+import { ResultIcon } from "@/components/case/Badges";
+import { summaryOf } from "@/components/case/summary";
+import { LinkPending } from "@/components/LinkPending";
+import { ScorePanel } from "@/components/ScorePanel";
+import { PageHead } from "@/components/site/PageHead";
+import { Skeleton } from "@/components/site/Skeleton";
+import { PageTransition } from "@/components/Transitions";
+import { onDay } from "@/dates";
 import { requirePageUser } from "@/server/auth/session";
 import { listInvestigations } from "@/server/investigations/case-file";
+import { getScore } from "@/server/investigations/score";
 
-export const metadata: Metadata = { title: "Cases" };
-
-const STATUS_LABEL = {
-  QUEUED: "Queued",
-  RUNNING: "Investigating",
-  PARTIAL: "Partly reviewed",
-  FAILED: "Failed",
-} as const;
-
-const openedOn = new Intl.DateTimeFormat("en", { dateStyle: "medium", timeZone: "UTC" });
-
-type Row = Awaited<ReturnType<typeof listInvestigations>>[number];
-
-/** A number only when there are results: "0" next to a failed case would look like good news. */
-function outcomeOf({ status, contradicted, dismissed }: Row): { label: string; look: string } {
-  const suffix = dismissed > 0 ? `, ${dismissed} dismissed` : "";
-  const look = contradicted > 0 ? "verified" : "consistent";
-  if (status === "SUCCEEDED") {
-    return { label: `${contradicted === 0 ? "No contradictions" : count(contradicted, "contradiction")}${suffix}`, look };
-  }
-  if (status === "PARTIAL") {
-    return { label: `${STATUS_LABEL[status]}, ${count(contradicted, "contradiction")} so far${suffix}`, look: contradicted > 0 ? look : "open" };
-  }
-  return { label: STATUS_LABEL[status], look: "open" };
-}
+export const metadata: Metadata = { title: "My checks" };
 
 export default async function CasesPage() {
   const user = await requirePageUser();
-  const investigations = await listInvestigations(user.id);
-
   return (
     <>
-      <header className="page-head">
-        <div>
-          <h1>Cases</h1>
-          {investigations.length > 0 && <p className="muted">Newest first. Every case is private to you.</p>}
-        </div>
-        {investigations.length > 0 && (
+      <PageHead>
+        <h1>My checks</h1>
+        <p className="muted">Newest first. Only you can see them.</p>
+        <div className="actions">
           <Link className="button button-primary" href="/repositories">
-            Open a new case
+            Check a project
+            <LinkPending />
           </Link>
-        )}
-      </header>
-      {investigations.length === 0 ? (
-        <>
-          <RaccoonMood mood="asleep" />
-          <section className="sheet empty">
-            <h2>No open cases</h2>
-            <p>Quiet. Too quiet. Pick a repository and we will compare its docs with its code.</p>
-            <div className="actions">
-              <Link className="button button-primary" href="/repositories">
-                Choose a repository
-              </Link>
-              <Link className="button button-quiet" href="/demo">
-                See a finished case
-              </Link>
-            </div>
-          </section>
-        </>
-      ) : (
-        <ul className="folders">
-          {investigations.map((investigation) => {
-            const { label, look } = outcomeOf(investigation);
-            return (
-              <li key={investigation.id} className="folder">
-                <time className="folder-tab" dateTime={investigation.createdAt.toISOString()}>
-                  {openedOn.format(investigation.createdAt)}
-                </time>
-                <div className="folder-body">
-                  <span>
-                    <Link className="folder-name" href={`/cases/${investigation.id}`}>
-                      {investigation.repository.fullName}
-                    </Link>{" "}
-                    <span className="muted mono">@ {investigation.commitSha.slice(0, 7)}</span>
-                  </span>
-                  <span className={`stamp stamp-${look}`}>{label}</span>
-                </div>
-              </li>
-            );
-          })}
-        </ul>
-      )}
+        </div>
+      </PageHead>
+      <PageTransition>
+        <div className="page">
+          <Suspense fallback={<Skeleton label="Loading your checks" />}>
+            <Checks ownerId={user.id} />
+          </Suspense>
+          {/* On its own, so the list never waits for it. */}
+          <Suspense>
+            <Agreement ownerId={user.id} />
+          </Suspense>
+        </div>
+      </PageTransition>
     </>
+  );
+}
+
+const Agreement = async ({ ownerId }: { ownerId: string }) => <ScorePanel score={await getScore(ownerId)} />;
+
+async function Checks({ ownerId }: { ownerId: string }) {
+  const investigations = await listInvestigations(ownerId);
+  if (investigations.length === 0) {
+    return (
+      <section className="panel empty">
+        <h2>Nothing checked yet</h2>
+        <p>Pick a project, and DocuRaccoon compares what its docs say with what its code does. It usually takes a few seconds.</p>
+        <Link className="button" href="/demo">
+          See a finished example
+          <LinkPending />
+        </Link>
+      </section>
+    );
+  }
+  return (
+    <ul className="records">
+      {investigations.map((investigation) => {
+        const { label, result, isActive } = summaryOf(investigation);
+        const { id, repository, commitSha, createdAt } = investigation;
+        return (
+          <li key={id} className="record record-link">
+            <div className="record-main">
+              <Link className="record-name" href={`/cases/${id}`}>
+                {repository.fullName}
+                <LinkPending />
+              </Link>
+              <p className="muted">
+                <time dateTime={createdAt.toISOString()}>{onDay(createdAt)}</time>, version <span className="mono">{commitSha.slice(0, 7)}</span>
+              </p>
+            </div>
+            <span className="record-result" data-result={result} data-active={isActive || undefined}>
+              {result && <ResultIcon result={result} />}
+              {label}
+            </span>
+          </li>
+        );
+      })}
+    </ul>
   );
 }

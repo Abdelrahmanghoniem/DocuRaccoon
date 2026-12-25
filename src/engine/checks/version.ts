@@ -22,9 +22,17 @@ export function checkVersion(claim: ClaimOf<"VERSION">, facts: Facts, snapshot: 
     return inconclusive(title, `package.json does not declare a comparable ${subject.label} version.`);
   }
   // "18" covers every 18.x release, so it only conflicts when no such release is allowed.
-  if (usable.some(({ range }) => semver.intersects(version, range))) return CONSISTENT;
+  if (usable.some(({ range }) => semver.intersects(version, range, { includePrerelease: true }))) return CONSISTENT;
   // Asking readers for a newer runtime than the minimum is stricter, not wrong.
   if (isNode && usable.every(({ range }) => semver.gt(semver.coerce(version)!, semver.minVersion(range)!))) return CONSISTENT;
+
+  // In a repository of several packages, the document can be about any of them.
+  const isDeclared = ({ range }: DeclaredVersion) => semver.validRange(range) && semver.eq(semver.minVersion(range)!, semver.coerce(version)!);
+  if (isNode && facts.packages.some(({ node }) => node && isDeclared(node))) return CONSISTENT;
+
+  // A tool deep inside a package can have a requirement of its own.
+  const isAboutPackage = facts.packages.some((item) => item.directory === directory) || !directory.includes("/");
+  if (isNode && !isAboutPackage) return inconclusive(title, "This may be the requirement of one tool, not of the project.");
 
   const ranges = [...new Set(usable.map(({ range }) => range))].join(", ");
   return contradicted(

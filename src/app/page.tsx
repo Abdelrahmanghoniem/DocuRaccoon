@@ -1,131 +1,147 @@
-import Image from "next/image";
 import Link from "next/link";
-import { Brand } from "@/components/Brand";
-import { Office } from "@/components/raccoon/Office";
-import type { Mood } from "@/components/raccoon/mood";
-import { DEMO_CASE } from "@/demo/case";
+import { ROUND } from "@/accuracy/results";
+import { AccuracySummary } from "@/components/accuracy/AccuracySummary";
+import { Clash } from "@/components/home/Clash";
+import { OneFinding } from "@/components/home/OneFinding";
+import { QuestionReadme } from "@/components/home/QuestionReadme";
+import { LinkPending } from "@/components/LinkPending";
+import { Footer } from "@/components/site/Footer";
+import { PublicHeader } from "@/components/site/PublicHeader";
+import { Liquid } from "@/components/site/Liquid";
+import { PageTransition } from "@/components/Transitions";
+import { DEMO_CASE, DEMO_SOURCE } from "@/demo/case";
+import { HOME_LINES } from "@/demo/home-lines";
 
-const contradictions = DEMO_CASE.claims.filter(({ outcome }) => outcome === "CONTRADICTED").length;
+const BROKEN_COMMAND = DEMO_CASE.claims.find(({ kind, outcome }) => kind === "SCRIPT" && outcome === "CONTRADICTED")!;
 
-export default function LandingPage() {
+const STEPS = [
+  ["Pick a project", "Connect GitHub and choose what it may read. It can look, but it can’t change anything."],
+  ["It compares both sides", "It reads the guides sentence by sentence and looks up each one in the software itself."],
+  ["You get a list to fix", "Every mismatch shows both sides, why it matters and how to put it right."],
+] as const;
+
+function Start() {
   return (
-    <div className="home">
-      <header className="topbar">
-        <Brand />
-        <Link className="button button-small" href="/cases">
-          Your cases
-        </Link>
-      </header>
-      <Office stops="stops" />
-      <main className="stops" id="main">
-        <div id="stops">
-          <section className="stop">
-            <div className="hero">
-              <h1>Your docs are acting suspicious.</h1>
-              <p>
-                DocuRaccoon reads your documentation, checks it against your code, and shows you the exact lines that
-                disagree.
-              </p>
-              <div className="actions">
-                <Link href="/repositories" className="button button-primary">
-                  Open a case
-                </Link>
-                <Link href="/demo" className="button">
-                  See a finished case
-                </Link>
-              </div>
-            </div>
-            <Still mood="idle" />
-          </section>
-
-          <section className="stop">
-            <div className="sheet">
-              <h2>First, the witness</h2>
-              <p>
-                Your README makes claims: scripts to run, routes to call, variables to set. The raccoon writes down every
-                one that can be checked.
-              </p>
-              <figure className="excerpt">
-                <figcaption>
-                  <strong>The docs say</strong>
-                </figcaption>
-                <pre>
-                  <code>npm run db:migrate</code>
-                </pre>
-              </figure>
-            </div>
-            <Still mood="search" />
-          </section>
-
-          <section className="stop">
-            <div className="sheet">
-              <h2>Then, the alibi</h2>
-              <p>
-                Each claim is compared with the code at one exact commit. Here the scripts
-                list has no db:migrate, only this. Nobody told the README.
-              </p>
-              <figure className="excerpt excerpt-code">
-                <figcaption>
-                  <strong>The code says</strong>
-                </figcaption>
-                <pre>
-                  <code>{`"db:deploy": "node scripts/migrate.js"`}</code>
-                </pre>
-              </figure>
-            </div>
-            <Still mood="unsure" />
-          </section>
-
-          <section className="stop">
-            <div className="sheet">
-              <h2>No evidence, no accusation</h2>
-              <p>
-                Every finding names the file, the line and the words on it, and links to them. If something is missing, it
-                says how many files were searched.
-              </p>
-              <p>The sample shop on the board has {contradictions} contradictions in one README.</p>
-              <div className="actions">
-                <Link href="/demo" className="button button-quiet">
-                  Read that case
-                </Link>
-              </div>
-            </div>
-            <Still mood="found" />
-          </section>
-
-          <section className="stop">
-            <div className="sheet">
-              <h2>It knows proof from a hunch</h2>
-              <dl className="degrees">
-                <div>
-                  <dt className="stamp stamp-verified">Verified by rule</dt>
-                  <dd>A fixed rule proved it. The same commit always gives the same answer.</dd>
-                </div>
-                <div>
-                  <dt className="stamp stamp-likely">Likely, AI judgment</dt>
-                  <dd>An AI read the prose. Its quotes were checked against the file, its opinion could not be.</dd>
-                </div>
-                <div>
-                  <dt className="stamp stamp-open">Inconclusive</dt>
-                  <dd>Not enough to say. So it does not.</dd>
-                </div>
-              </dl>
-              <p className="muted">It reads your repositories and never writes to them. Private code is never sent to an AI.</p>
-              <div className="actions">
-                <Link href="/repositories" className="button button-primary">
-                  Open a case
-                </Link>
-              </div>
-            </div>
-            <Still mood="nothing" />
-          </section>
-        </div>
-      </main>
+    <div className="actions">
+      <Link href="/repositories" className="button button-primary button-large">
+        Check my project
+        <LinkPending />
+      </Link>
+      <Link href="/demo" className="button button-text button-large">
+        See a finished example
+        <LinkPending />
+      </Link>
     </div>
   );
 }
 
-/** Stands in for the 3D raccoon where it cannot or should not move. */
-function Still({ mood }: { mood: Mood }) {
-  return <Image className="stop-still" src={`/raccoon/${mood}.webp`} alt="" width={480} height={360} unoptimized />;
+export default function LandingPage() {
+  return (
+    <>
+      <PublicHeader />
+      <PageTransition>
+        <main id="main">
+          <section className="hero has-liquid">
+            <Liquid layout="hero" />
+            <div className="hero-inner">
+              <div className="hero-text">
+                <h1>Do your instructions match your software?</h1>
+                <p>
+                  Software changes every week. The guides that explain it often don’t. DocuRaccoon compares the two and shows you every place where they
+                  disagree.
+                </p>
+                <Start />
+                <p className="hero-note">Free, for projects on GitHub.</p>
+              </div>
+              <Clash />
+            </div>
+          </section>
+
+          <section className="band">
+            <div className="band-inner">
+              <div className="band-head">
+                <h2>From your project to a list of fixes</h2>
+              </div>
+              <ol className="how">
+                {STEPS.map(([title, text]) => (
+                  <li key={title}>
+                    <h3>{title}</h3>
+                    <p>{text}</p>
+                  </li>
+                ))}
+              </ol>
+            </div>
+          </section>
+
+          <section className="band band-surface">
+            <div className="band-inner">
+              <div className="band-head">
+                <h2>One mistake, explained to whoever is reading</h2>
+                <p>Each result starts in everyday words. The steps and the code are there for the people who need them.</p>
+              </div>
+              <OneFinding claim={BROKEN_COMMAND} source={DEMO_SOURCE} />
+            </div>
+          </section>
+
+          <section className="band">
+            <div className="band-inner">
+              <div className="band-head">
+                <h2>Try it on a real guide</h2>
+                <p>These lines come from the guide of a small example shop. Pick one and see what the software says.</p>
+              </div>
+              <QuestionReadme lines={HOME_LINES} source={DEMO_SOURCE} />
+              <Link href="/demo" className="home-link">
+                Open the full example
+                <LinkPending />
+              </Link>
+            </div>
+          </section>
+
+          <section className="band band-surface">
+            <div className="band-inner">
+              <div className="band-head">
+                <h2>How often is it right?</h2>
+                <p>We tested it on {ROUND.projects} real projects it had never seen, picked at random.</p>
+              </div>
+              <AccuracySummary />
+              <Link href="/accuracy" className="home-link">
+                When to trust it, and when to look twice
+                <LinkPending />
+              </Link>
+            </div>
+          </section>
+
+          <section className="band">
+            <div className="band-inner trust">
+              <div>
+                <h2>What happens to your code</h2>
+                <ul className="ticks">
+                  <li>It only reads the projects you choose, and never changes them.</li>
+                  <li>It keeps the lines it quotes to you, not your files.</li>
+                  <li>You can delete your account and everything in it at any time.</li>
+                </ul>
+              </div>
+              <div>
+                <h2>Where AI comes in</h2>
+                <ul className="ticks">
+                  <li>Commands, files, versions and addresses are checked by fixed rules, without AI.</li>
+                  <li>For public projects, an AI also reads sentences that no rule can check. Its answers are marked as opinions.</li>
+                  <li>Private code is never sent to an AI service.</li>
+                </ul>
+              </div>
+            </div>
+          </section>
+
+          <section className="closing has-liquid">
+            <Liquid layout="closing" />
+            <div className="band-inner">
+              <h2>Find out before your next new colleague does.</h2>
+              <Start />
+            </div>
+          </section>
+        </main>
+      </PageTransition>
+      <Footer />
+    </>
+  );
 }

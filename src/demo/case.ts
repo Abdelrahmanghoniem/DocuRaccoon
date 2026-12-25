@@ -1,4 +1,4 @@
-import type { CaseClaim } from "@/components/case-file/claim";
+import type { CaseClaim } from "@/case/claim";
 import data from "./case.json";
 
 interface DemoCase {

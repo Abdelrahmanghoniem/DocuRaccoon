@@ -1,5 +1,7 @@
 # Raccoon office: redesign and milestone 6
 
+> The look described here was replaced by [One night, one case](2026-12-24-one-night-one-case.md).
+
 The owner asked for the whole site to be redesigned around a 3D detective raccoon that walks through it, and delegated
 the decisions. This records them.
 

@@ -1,15 +1,16 @@
 # DocuRaccoon
 
-> Your docs are acting suspicious.
+> Do your instructions match your software?
 
-DocuRaccoon finds contradictions between a repository's documentation and its code, and shows the exact lines behind
+DocuRaccoon finds mismatches between a repository's documentation and its code, and shows the exact lines behind
 each one. Deterministic rules come first; AI is an optional extra that runs only on free tiers.
 
-![The raccoon detective with a page of evidence](src/app/opengraph-image.png)
+![A line from a guide beside the code that contradicts it](src/app/opengraph-image.png)
 
-**Status:** all six milestones are built. It is not deployed yet. Open `/demo` for a finished case without an account.
-See [PROJECT_STATUS.md](PROJECT_STATUS.md) the [design](docs/superpowers/specs/2026-12-23-docuraccoon-design.md)
-and the [look](docs/superpowers/specs/2026-12-23-raccoon-office-redesign.md).
+**Status:** all six milestones are built. It is not deployed yet. Open `/demo` for a finished example without an account.
+See [PROJECT_STATUS.md](PROJECT_STATUS.md), the [design](docs/superpowers/specs/2026-12-23-docuraccoon-design.md)
+and the [current look and wording](docs/superpowers/specs/2026-12-25-plain-and-fast-design.md). Parts of the interface
+come from open libraries, credited in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 ## Setup
 
@@ -108,19 +109,29 @@ uses part of the free daily quota and can take several minutes.
    withdraw the authorization, but GitHub ignores that if the token has already expired (after 8 hours). The user can
    always remove the app in GitHub's settings.
 
-## The raccoon
+## Signing in
 
-It walks on every page and acts out what the server reported: it searches while a case runs, runs in with a page when
-something was found, and shrugs when the result is not certain. It never claims a clean case when part of it was not
-checked. It is a 3D model (made with Higgsfield, 760 KB) moved by our own code in `src/components/raccoon`. With reduced
-motion, or without WebGL, still pictures take its place. "Hide" sends it away until you call it back.
+The log in, sign up and account pages are our own, built on Clerk's hooks. People get a code by email or continue with
+GitHub or Google. There is no password, so turn off "Require password" in the Clerk dashboard.
 
-## Reading a case
+## Reading the results
 
-A case shows what the docs say beside what the code says, with links to the exact lines of the commit. Each finding says
-whether a rule proved it or the AI judged it. Dismiss a finding you disagree with: it stays dismissed in later cases of
-that repository until the claim or the problem changes. (The AI may cite other code for the same claim. That counts as a
-new finding.) "Download report" gives one Markdown file, ready for an issue.
+Every statement is a **Mismatch**, a **Match** or **Can’t tell**, and says who stands behind that: **Checked by a rule**,
+**AI opinion** or **Not settled**. Each result starts in plain words. The code comes after that, for those who need it. Select a finding to see what the docs say beside what the code says, and answer the
+question below it to move on to the next. "Technical details" has the reasoning. Both
+sides link to the exact lines of the commit. "Download report" gives one Markdown file, ready for an issue.
+
+Each mismatch says in plain words why it matters and how to fix it, with one question: is this a real mistake? What
+you confirm is added to the fix list below the findings, which you can copy into an issue. A false alarm leaves the counts and stays away in later cases
+of that repository until the claim or the problem changes. (The AI may cite other code for the same claim. That counts as
+a new finding.) You can also say "the docs are right" or "the docs are wrong" about any other result. Your answer stands
+beside the result and never changes it. The My checks page counts how often you agreed. Try it without an account at
+`/demo`.
+
+## How accurate it is
+
+The site shows one overall score at `/accuracy`, beside how many warnings are real and how many mistakes are found. [docs/accuracy.md](docs/accuracy.md) has the details. `npm run accuracy -- ../some-repo` tests the rules on any folder: it lists what
+is reported, for you to judge, and plants false statements in the docs to count how many are caught.
 
 ## How investigations run
 
@@ -128,13 +139,17 @@ Opening a case stores a job. The request that opened it starts the work after an
 the server to continue, so a run whose server stopped is picked up again after five and a half minutes. A daily sweep finishes
 cases nobody is watching. A job gets three attempts, then the case fails with a reason.
 
+What the rules found is stored within seconds and can be read and answered right away. What the AI finds joins it batch by
+batch, because the free plan makes the AI wait between requests. If the AI step fails for good, the
+results of the rules stay.
+
 ## How the AI judge works
 
 1. Rules run first. The AI only sees sentences about behaviour that rules cannot settle, each with the two most related
    pieces of code, found by keyword search.
 2. It must quote the code that decides the matter. The quote is looked up in the code it was shown, and the path and
    lines come from there. An answer without a real quote counts as inconclusive.
-3. Each contradiction goes to a second request that defends the documentation. What survives is shown as "Likely", never
-   as verified.
-4. When the quota, the time or the service runs out, the case is "Partly reviewed" and says how much is left. Answers are
+3. Each contradiction goes to a second request that defends the documentation. What survives is shown as "AI opinion",
+   never as verified.
+4. When the quota, the time or the service runs out, the case is "Partly checked" and says how much is left. Answers are
    cached per user, so the next run continues from there.

@@ -11,13 +11,13 @@
       "path": "README.md",
       "startLine": 13,
       "endLine": 13,
+      "answer": null,
       "finding": {
         "id": "claim-4-finding",
         "verdict": "VERIFIED",
         "severity": "HIGH",
         "title": "Script \"db:migrate\" does not exist",
         "explanation": "No package.json defines a \"db:migrate\" script.",
-        "dismissedAt": null,
         "evidence": [
           {
             "id": "claim-4-evidence-1",
@@ -39,13 +39,13 @@
       "path": "README.md",
       "startLine": 28,
       "endLine": 28,
+      "answer": null,
       "finding": {
         "id": "claim-10-finding",
         "verdict": "VERIFIED",
         "severity": "HIGH",
         "title": "DELETE /api/orders/:id is not implemented",
         "explanation": "The route exists, but it only handles GET, PATCH.",
-        "dismissedAt": null,
         "evidence": [
           {
             "id": "claim-10-evidence-1",
@@ -85,13 +85,13 @@
       "path": "README.md",
       "startLine": 29,
       "endLine": 29,
+      "answer": null,
       "finding": {
         "id": "claim-11-finding",
         "verdict": "VERIFIED",
         "severity": "HIGH",
         "title": "POST /api/refunds is not implemented",
         "explanation": "No handler in the repository matches /api/refunds.",
-        "dismissedAt": null,
         "evidence": [
           {
             "id": "claim-11-evidence-1",
@@ -113,13 +113,13 @@
       "path": "README.md",
       "startLine": 3,
       "endLine": 3,
+      "answer": null,
       "finding": {
         "id": "claim-1-finding",
         "verdict": "VERIFIED",
         "severity": "MEDIUM",
         "title": "Next.js 15 does not match the declared version",
         "explanation": "The documentation says 15, but package.json uses ^16.1.0.",
-        "dismissedAt": null,
         "evidence": [
           {
             "id": "claim-1-evidence-1",
@@ -141,13 +141,13 @@
       "path": "README.md",
       "startLine": 7,
       "endLine": 7,
+      "answer": null,
       "finding": {
         "id": "claim-3-finding",
         "verdict": "VERIFIED",
         "severity": "MEDIUM",
         "title": "Node.js 18 does not match the declared version",
         "explanation": "The documentation says 18, but package.json requires >=20.9.",
-        "dismissedAt": null,
         "evidence": [
           {
             "id": "claim-3-evidence-1",
@@ -169,13 +169,13 @@
       "path": "README.md",
       "startLine": 21,
       "endLine": 21,
+      "answer": null,
       "finding": {
         "id": "claim-6-finding",
         "verdict": "VERIFIED",
         "severity": "MEDIUM",
         "title": "MAIL_FROM is never read",
         "explanation": "Nothing in the repository's code or configuration uses MAIL_FROM.",
-        "dismissedAt": null,
         "evidence": [
           {
             "id": "claim-6-evidence-1",
@@ -197,13 +197,13 @@
       "path": "README.md",
       "startLine": 31,
       "endLine": 31,
+      "answer": null,
       "finding": {
         "id": "claim-13-finding",
         "verdict": "VERIFIED",
         "severity": "LOW",
         "title": "src/lib/tax.ts does not exist",
         "explanation": "No file or folder has this path.",
-        "dismissedAt": null,
         "evidence": [
           {
             "id": "claim-13-evidence-1",
@@ -225,13 +225,13 @@
       "path": "README.md",
       "startLine": 32,
       "endLine": 32,
+      "answer": null,
       "finding": {
         "id": "claim-14-finding",
         "verdict": "VERIFIED",
         "severity": "LOW",
         "title": "docs/deploy.md does not exist",
         "explanation": "No file or folder has this path.",
-        "dismissedAt": null,
         "evidence": [
           {
             "id": "claim-14-evidence-1",
@@ -253,6 +253,7 @@
       "path": "README.md",
       "startLine": 3,
       "endLine": 3,
+      "answer": null,
       "finding": null
     },
     {
@@ -263,6 +264,7 @@
       "path": "README.md",
       "startLine": 14,
       "endLine": 14,
+      "answer": null,
       "finding": null
     },
     {
@@ -273,6 +275,7 @@
       "path": "README.md",
       "startLine": 22,
       "endLine": 22,
+      "answer": null,
       "finding": null
     },
     {
@@ -283,6 +286,7 @@
       "path": "README.md",
       "startLine": 23,
       "endLine": 23,
+      "answer": null,
       "finding": null
     },
     {
@@ -293,6 +297,7 @@
       "path": "README.md",
       "startLine": 27,
       "endLine": 27,
+      "answer": null,
       "finding": null
     },
     {
@@ -303,6 +308,7 @@
       "path": "README.md",
       "startLine": 31,
       "endLine": 31,
+      "answer": null,
       "finding": null
     },
     {
@@ -313,6 +319,7 @@
       "path": "README.md",
       "startLine": 32,
       "endLine": 32,
+      "answer": null,
       "finding": null
     },
     {
@@ -323,6 +330,7 @@
       "path": "docs/api.md",
       "startLine": 3,
       "endLine": 3,
+      "answer": null,
       "finding": null
     },
     {
@@ -333,6 +341,7 @@
       "path": "docs/api.md",
       "startLine": 3,
       "endLine": 3,
+      "answer": null,
       "finding": null
     }
   ]

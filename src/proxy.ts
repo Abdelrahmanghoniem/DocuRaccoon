@@ -9,9 +9,8 @@ export default clerkMiddleware({
     // Only scripts that carry this response's nonce run, and what those load themselves.
     strict: true,
     directives: {
-      // The 3D model's textures are unpacked in the browser and read back through blob: addresses.
-      "connect-src": ["blob:"],
-      "img-src": ["blob:", "data:"],
+      // The arrow of a select is drawn in the stylesheet.
+      "img-src": ["data:"],
       "object-src": ["none"],
       "base-uri": ["self"],
       "frame-ancestors": ["none"],

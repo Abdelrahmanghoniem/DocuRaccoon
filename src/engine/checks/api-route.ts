@@ -12,18 +12,38 @@ function matches(documented: string[], actual: string[]): boolean {
   return documented.length === actual.length && actual.every((segment, i) => segment === documented[i] || isParameter(segment));
 }
 
-/** Docs often leave out a shared prefix such as /api, and routers may be mounted under one. */
+/** Whether only names of parameters or their values differ. Another word may be a mistake that a parameter would swallow. */
+function isSameAddress(documented: string[], actual: string[]): boolean {
+  const length = Math.min(documented.length, actual.length);
+  const written = documented.slice(-length);
+  return actual.slice(-length).every((segment, i) => {
+    const other = written[i]!;
+    return segment === other || (isParameter(segment) && (isParameter(other) || /^\d+$/.test(other)));
+  });
+}
+
+/**
+ * Docs often leave out a shared prefix such as /api, and routers may be mounted under one. What is left must share a
+ * word: "/:id" on its own fits the end of every route and proves nothing.
+ */
 function matchesWithPrefix(documented: string[], actual: string[]): boolean {
-  return matches(documented, actual.slice(-documented.length)) || matches(documented.slice(-actual.length), actual);
+  if (matches(documented, actual)) return true;
+  const length = Math.min(documented.length, actual.length);
+  const [written, found] = [documented.slice(-length), actual.slice(-length)];
+  return length > 0 && matches(written, found) && found.some((segment, i) => segment === written[i] && !isParameter(segment));
 }
 
 export function checkApiRoute({ method, route }: ClaimOf<"API_ROUTE">, facts: Facts, snapshot: Snapshot): CheckResult {
   const documented = segmentsOf(route);
   const accepts = (fact: RouteFact) => fact.method === method || fact.method === "ANY";
   const related = facts.routes.filter((fact) => matchesWithPrefix(documented, segmentsOf(fact.route)));
-  if (related.some(accepts)) return CONSISTENT;
-
   const title = `${method} ${route} is not implemented`;
+  const served = related.filter(accepts);
+  if (served.some((fact) => isSameAddress(documented, segmentsOf(fact.route)))) return CONSISTENT;
+  if (served.length > 0) {
+    const explanation = `A more general route, ${served[0]!.route}, could answer this address. Whether it does cannot be told from its name.`;
+    return inconclusive(title, explanation, [excerpt(snapshot, served[0]!.location)]);
+  }
   const skipped = snapshot.skipped.filter((file) => isCode(file.path)).length;
   if (facts.unresolvedRoutes) {
     return inconclusive(title, "Some routes are mounted or rewritten in a way that cannot be resolved from syntax.", [

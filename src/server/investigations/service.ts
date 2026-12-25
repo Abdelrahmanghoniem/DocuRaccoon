@@ -41,6 +41,6 @@ export async function getInvestigationStatus(ownerId: string, id: string) {
   const investigation = await withOwner(ownerId, (tx) =>
     tx.investigation.findFirst({ where: { id, ownerId }, select: { status: true } }),
   );
-  if (!investigation) throw errors.notFound("Case");
+  if (!investigation) throw errors.notFound("Check");
   return investigation.status;
 }

@@ -1,15 +1,27 @@
-import Image from "next/image";
 import Link from "next/link";
+import { Footer } from "@/components/site/Footer";
+import { PageHead } from "@/components/site/PageHead";
+import { PublicHeader } from "@/components/site/PublicHeader";
 
 export default function NotFound() {
   return (
-    <main className="centered" id="main">
-      <Image src="/raccoon/unsure.webp" alt="" width={320} height={240} unoptimized priority />
-      <h1>The trail goes cold here.</h1>
-      <p>This page does not exist, or it is not yours to see.</p>
-      <Link href="/cases" className="button button-primary">
-        Back to your cases
-      </Link>
-    </main>
+    <>
+      <PublicHeader />
+      <main id="main">
+        <PageHead>
+          <h1>There is no page here</h1>
+          <p>The address may be wrong, or the page belongs to someone else.</p>
+          <div className="actions">
+            <Link href="/" className="button button-primary">
+              Go to the start page
+            </Link>
+            <Link href="/demo" className="button">
+              See the example
+            </Link>
+          </div>
+        </PageHead>
+      </main>
+      <Footer />
+    </>
   );
 }

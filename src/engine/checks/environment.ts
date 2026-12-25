@@ -34,6 +34,8 @@ export function checkEnvironmentVariable({ name }: ClaimOf<"ENV_VAR">, facts: Fa
   const reader = likelyReader(name, facts);
   if (PLATFORM.test(name)) return inconclusive(title, "The runtime or hosting platform may use this variable.", [absence]);
   if (reader) return inconclusive(title, `The "${reader}" package may read this variable itself.`, [absence]);
+  const sample = snapshot.files.find((file) => /(^|\/)\.env\.\w+$/.test(file.path) && mention.test(file.content));
+  if (sample) return inconclusive(title, `${sample.path} lists it too, so a package may read this variable itself.`, [absence]);
   if (snapshot.submodules.length > 0) return inconclusive(title, UNREAD_SUBMODULE, [absence]);
   if (skipped > 0) return inconclusive(title, `${skipped} files could not be searched.`, [absence]);
   if (facts.computedEnvironmentRead) {

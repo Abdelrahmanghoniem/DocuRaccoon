@@ -24,5 +24,5 @@ export default defineConfig([
       ],
     },
   },
-  globalIgnores([".next/**", "coverage/**", "next-env.d.ts", "src/generated/**", "evals/cases/**", "evals/behavior/**"]),
+  globalIgnores([".next/**", "coverage/**", "next-env.d.ts", "src/generated/**", "src/vendor/**", "evals/cases/**", "evals/behavior/**"]),
 ]);
