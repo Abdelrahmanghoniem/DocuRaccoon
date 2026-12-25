@@ -37,6 +37,15 @@ const HISTORICAL =
   /(^|\/)(change-?log|history|releases?|release-notes|migrat(ion|ing)[^/]*|upgrad(e|ing)[^/]*)\.mdx?$|(^|\/)(adrs?|rfcs?|plans?|specs?|proposals?|archive[ds]?|blog|changelogs?|\.changeset)\//i;
 const CODE = /\.([cm]?[jt]sx?|vue|svelte|astro)$/;
 
+/** Notes on work that was done or measured. They name files as they were at the time. */
+const WORK_LOG =
+  /(^|\/)([^/]*[-_ ])?(baselines?|benchmarks?|findings|(work|dev)-?log|journal|post-?mortem|retro(spective)?|roadmap|milestones?|migration|todos?|audit|investigation|research|evidence|status|progress)([-_ ][^/]*)?\.mdx?$|[-_ ](plan|proposal|review)\.mdx?$/i;
+/** A folder named after one version, such as docs/3.0, describes that version. */
+const OF_ONE_VERSION = /(^|\/)docs?\/v?\d+\.\d+[^/]*\//i;
+/** Experiments and lists of other people's work name files of other projects. */
+const ABOUT_OTHERS = /(^|\/)experiments?\/|(^|\/)(third[-_ ]?party[^/]*|notices?|credits|acknowledge?ments?|attributions?|sources)\.mdx?$/i;
+/** Instructions for an AI tool on how to make something. Their files and commands are examples or do not exist yet. */
+const SKILL = /(^|\/)skills\/|(^|\/)SKILL\.mdx?$/;
 // Tool folders such as .agents hold third-party instructions. .github holds the project's own docs.
 const TOOLING = /(^|\/)\.(?!github\/)[^/]+\//;
 
@@ -44,7 +53,21 @@ const TOOLING = /(^|\/)\.(?!github\/)[^/]+\//;
 const FORM = /(^|\/)(pull_request_template|issue_template)(\.mdx?$|\/)/i;
 
 export const isDocumentation = ({ path }: SourceFile) =>
-  /\.mdx?$/i.test(path) && !TOOLING.test(path) && !FORM.test(path) && !SAMPLE.test(path) && !HISTORICAL.test(path);
+  /\.mdx?$/i.test(path) && !TOOLING.test(path) && !FORM.test(path) && !SAMPLE.test(path) && !HISTORICAL.test(path) && !WORK_LOG.test(path) && !SKILL.test(path) && !OF_ONE_VERSION.test(path) && !ABOUT_OTHERS.test(path);
+
+const DATED_HEADING = /^#{1,6}\s.*\b(20\d\d-\d\d-\d\d|(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.? \d{1,2},? 20\d\d)\b/i;
+/** A document with several dated headings is a journal, whatever its name is. */
+export const isJournal = ({ content }: SourceFile) => linesOf(content).filter((line) => DATED_HEADING.test(line)).length >= 3;
+
+const SITE_CONFIG = /^(docusaurus\.config\.\w+|astro\.config\.\w+|source\.config\.\w+|mkdocs\.ya?ml|mint\.json|docs\.json|\.vitepress)$/;
+const ABOUT_THE_REPOSITORY = /(^|\/)(readme|contributing|development|architecture|agents|claude)[^/]*\.md$/i;
+/** Whether a tool turns this document into a page of a website. Such pages are written for the users of the product. */
+export const isWebsitePage = (document: string, { paths }: Snapshot) =>
+  /\.mdx$/i.test(document) ||
+  (!ABOUT_THE_REPOSITORY.test(document) &&
+    paths.some((path) =>
+      path.split("/").some((part, i, parts) => SITE_CONFIG.test(part) && `${directoryOf(document)}/`.startsWith(i === 0 ? "" : `${parts.slice(0, i).join("/")}/`)),
+    ));
 // Below these folders, "templates" or "examples" is a feature of the product, such as the route /api/templates.
 const SOURCE_ROOT = /(^|\/)(src|app|pages|routes|server)\/.*$/;
 export const isCode = (path: string) => CODE.test(path) && !SAMPLE.test(path.replace(SOURCE_ROOT, "$1"));

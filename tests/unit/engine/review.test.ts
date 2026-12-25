@@ -47,6 +47,11 @@ describe("judgments", () => {
   const outcomes = (...judgments: ReturnType<typeof answer>[]) =>
     readJudgments(items, { judgments }).map((judgment, i) => judgment && conclude(items[i]!, judgment));
 
+  it("accepts the file's name where the excerpt's id belongs, but only with a real quote", () => {
+    const [named, invented] = outcomes(answer("S1", "a.ts", "const HOURS = 2;"), answer("S2", "b.ts", "const RETRIES = 9;"));
+    expect([named?.outcome, invented?.outcome]).toEqual(["CONTRADICTED", "INCONCLUSIVE"]);
+  });
+
   it("takes the place of a quote from the code, not from the model", () => {
     expect(outcomes(answer("S1", "E1", "const HOURS = 2;"))[0]).toMatchObject({
       finding: { verdict: "LIKELY", evidence: [{ path: "a.ts", startLine: 11, endLine: 11 }] },

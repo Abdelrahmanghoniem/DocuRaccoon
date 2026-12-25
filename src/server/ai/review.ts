@@ -22,27 +22,31 @@ const estimateTokens = ({ system, input }: Question) => Math.ceil((system.length
 
 export type Reviewed = { claim: Statement } & ReviewResult;
 
+const toReviewed = (item: ReviewItem, judgment: Judgment): Reviewed => ({ claim: item.claim, ...conclude(item, judgment) });
+
 /**
  * Asks the AI about each item until the work, the quota or the time runs out. Never fails: what was not answered comes
- * back as NOT_REVIEWED. Finished batches are cached at once, so an interrupted run does not pay for them again.
+ * back as NOT_REVIEWED. Finished batches are cached at once, so an interrupted run does not pay for them again, and
+ * handed to `onAnswered`, so nobody has to wait for the last batch to read the first.
  */
 export async function reviewStatements(
   ownerId: string,
   items: ReviewItem[],
   provider: AiProvider | undefined,
   deadline: number,
+  onAnswered: (answered: Reviewed[]) => Promise<void> = async () => {},
 ): Promise<Reviewed[]> {
   const judgments = new Map<ReviewItem, Judgment>();
   if (provider && items.length > 0) {
     try {
-      await judgeAll(ownerId, items, provider, deadline, judgments);
+      await judgeAll(ownerId, items, provider, deadline, judgments, onAnswered);
     } catch (error) {
       if (!(error instanceof AiError)) console.error("AI review stopped", { ownerId, error });
     }
   }
   return items.map((item) => {
     const judgment = judgments.get(item);
-    return { claim: item.claim, ...(judgment ? conclude(item, judgment) : { outcome: "NOT_REVIEWED" as const }) };
+    return judgment ? toReviewed(item, judgment) : { claim: item.claim, outcome: "NOT_REVIEWED" };
   });
 }
 
@@ -52,14 +56,18 @@ async function judgeAll(
   provider: AiProvider,
   deadline: number,
   judgments: Map<ReviewItem, Judgment>,
+  onAnswered: (answered: Reviewed[]) => Promise<void>,
 ): Promise<void> {
   const keys = new Map(items.map((item) => [item, cacheKey(provider.model, item)]));
   const cached = await readCache(ownerId, [...keys.values()]);
   for (const [item, key] of keys) if (cached.has(key)) judgments.set(item, cached.get(key)!);
+  if (judgments.size > 0) await onAnswered([...judgments].map(([item, judgment]) => toReviewed(item, judgment)));
 
   const keep = async (answered: Judged[]) => {
+    if (answered.length === 0) return;
     for (const { item, judgment } of answered) judgments.set(item, judgment);
     await writeCache(ownerId, answered.map(({ item, judgment }) => ({ key: keys.get(item)!, judgment })));
+    await onAnswered(answered.map(({ item, judgment }) => toReviewed(item, judgment)));
   };
   const open = items.filter((item) => !judgments.has(item)).slice(0, BATCH_SIZE * MAX_BATCHES);
   for (let start = 0; start < open.length; start += BATCH_SIZE) {

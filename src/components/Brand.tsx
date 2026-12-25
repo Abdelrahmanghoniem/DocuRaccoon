@@ -5,7 +5,7 @@ import icon from "@/app/icon.svg";
 export function Brand() {
   return (
     <Link href="/" className="brand">
-      <Image src={icon} alt="" width={32} height={32} unoptimized />
+      <Image src={icon} alt="" width={34} height={34} unoptimized />
       <span className="brand-name">DocuRaccoon</span>
     </Link>
   );

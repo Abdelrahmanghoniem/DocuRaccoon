@@ -7,6 +7,7 @@ import { flushSync } from "react-dom";
 import { CLASSIFICATION, classificationOf, verificationOf } from "@/case/classification";
 import type { CaseClaim } from "@/case/claim";
 import { toFixIn } from "@/case/fix-list";
+import { headlineOf, titleOf } from "@/case/plain";
 import { hrefTo, isFiltering, needsFilters, tabsOf, totalOf, type Filter, type Totals, type View } from "@/case/filter";
 import { AnswerPicker } from "@/components/review/AnswerPicker";
 import { showStamp } from "@/components/review/stamp";
@@ -14,7 +15,7 @@ import { LinkPending } from "@/components/LinkPending";
 import { count } from "@/count";
 import { saveAnswer } from "@/components/review/save-answer";
 import { ResultIcon, SeverityTag } from "./Badges";
-import { EvidenceView, titleOf, type Source } from "./EvidenceView";
+import { EvidenceView, type Source } from "./EvidenceView";
 import { FilterBar } from "./FilterBar";
 import { FixList } from "./FixList";
 
@@ -23,10 +24,10 @@ const SPLIT = "(min-width: 64rem)";
 const RESULTS = ["contradicted", "consistent", "inconclusive"] as const;
 const VIEW_LABEL: Record<View, string> = {
   all: "All",
-  contradicted: CLASSIFICATION.contradicted.label,
-  consistent: CLASSIFICATION.consistent.label,
+  contradicted: "Mismatches",
+  consistent: "Matches",
   inconclusive: CLASSIFICATION.inconclusive.label,
-  "not-reviewed": "Not reviewed",
+  "not-reviewed": "Not checked",
   dismissed: "False alarms",
 };
 
@@ -181,7 +182,7 @@ export function CaseExplorer({ path, source, totals, view, filter, result, unans
           </h2>
           {showsProgress && (
             <div className="checked" data-done={isDone || undefined}>
-              <progress value={checked} max={contradictions} aria-label="Contradictions you checked" />
+              <progress value={checked} max={contradictions} aria-label="Mismatches you checked" />
               <span>
                 {isDone
                   ? `All checked: ${contradictions - falseAlarms} to fix, ${count(falseAlarms, "false alarm")}`
@@ -301,7 +302,14 @@ function Row({ claim, isShown, isOpen, onOpen }: RowProps) {
         {CLASSIFICATION[result].label}
         {answer && ", you answered"}:
       </span>
-      <span className={finding ? "row-title" : "row-title mono"}>{titleOf(claim)}</span>
+      {result === "contradicted" ? (
+        <span className="row-text">
+          <span className="row-title">{headlineOf(claim)}</span>
+          {headlineOf(claim) !== titleOf(claim) && <span className="row-detail">{titleOf(claim)}</span>}
+        </span>
+      ) : (
+        <span className="row-title mono">{headlineOf(claim)}</span>
+      )}
       {verificationOf(claim) === "ai" && <span className="row-ai">AI</span>}
       {finding && result === "contradicted" && <SeverityTag severity={finding.severity} />}
     </button>
@@ -311,10 +319,10 @@ function Row({ claim, isShown, isOpen, onOpen }: RowProps) {
 function Empty({ path, view, isFiltered }: { path: string; view: View; isFiltered: boolean }) {
   return (
     <div className="panel empty">
-      <p>{isFiltered ? "No finding matches this search and these filters." : "There is nothing with this result in the case."}</p>
+      <p>{isFiltered ? "Nothing matches this search and these filters." : "There is nothing with this result."}</p>
       {!isFiltered && view !== "all" && (
         <Link className="button" href={hrefTo(path, "all")}>
-          Show all findings
+          Show everything
         </Link>
       )}
     </div>

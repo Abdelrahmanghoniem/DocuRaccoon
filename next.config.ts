@@ -11,6 +11,7 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  turbopack: { rules: { "*.css": { loaders: ["@tailwindcss/turbopack"] } } },
   serverExternalPackages: ["@prisma/adapter-pg", "pg", "typescript"],
   // The review moved into the case page. Saved links still work.
   async redirects() {
@@ -22,8 +23,6 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       { source: "/:path*", headers: securityHeaders },
-      // Rename a file here when it changes, or browsers keep the old one for a day.
-      { source: "/raccoon/:path*", headers: [{ key: "Cache-Control", value: "public, max-age=86400, stale-while-revalidate=604800" }] },
     ];
   },
 };

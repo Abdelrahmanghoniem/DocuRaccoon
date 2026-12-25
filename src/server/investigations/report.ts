@@ -23,21 +23,21 @@ export function toMarkdown(report: Report): string {
     "# Documentation report",
     `Repository: ${inline(repository.fullName)}  \nCommit: ${inline(commitSha)}  \nFinished: ${finishedAt?.toISOString() ?? "unknown"}`,
     report.status === "PARTIAL" &&
-      "**This case is only partly reviewed.** Some statements were not checked. They may or may not be right.",
+      "**This project is only partly reviewed.** Some statements were not checked. They may or may not be right.",
     `Read ${count(docsRead ?? 0, "document")} and ${count(filesRead ?? 0, "file")}. ${count(filesSkipped ?? 0, "file")} could not be read.`,
     prose.summary,
     prose.gap,
     [
-      "| Checked by | Contradicted | Inconclusive | Consistent | Not reviewed | False alarms |",
+      "| Checked by | Mismatches | Can’t tell | Matches | Not checked | False alarms |",
       "|---|---|---|---|---|---|",
       countLine("Rules", counts),
       countLine(aiModel ? `AI (${inline(aiModel)})` : "AI", aiCounts),
     ].join("\n"),
     `${VERIFICATION.rule.label}: ${VERIFICATION.rule.meaning} ${VERIFICATION.ai.label}: ${VERIFICATION.ai.meaning}`,
-    `## Contradictions: ${total}`,
+    `## Mismatches: ${total}`,
     ...contradictions.map(({ claim, finding }, index) =>
       [
-        `### Contradiction ${index + 1}`,
+        `### Mismatch ${index + 1}`,
         `${VERIFICATION[verificationOf(claim)].label}. Severity: ${SEVERITY_LABEL[finding.severity]}.`,
         block(`${finding.title}\n${finding.explanation}`),
         `The docs say, in ${link(claim.path, claim.startLine, claim.endLine)}:`,

@@ -25,8 +25,8 @@ export function RepositoryList({ repositories }: { repositories: RepositoryRow[]
           <input
             type="search"
             className="input"
-            aria-label="Search repositories"
-            placeholder="Search repositories"
+            aria-label="Search projects"
+            placeholder="Search projects"
             value={text}
             onChange={(event) => setText(event.target.value)}
           />
@@ -35,7 +35,7 @@ export function RepositoryList({ repositories }: { repositories: RepositoryRow[]
           </p>
         </div>
       )}
-      {shown.length === 0 && <p className="panel">No repository has that in its name.</p>}
+      {shown.length === 0 && <p className="panel">No project has that in its name.</p>}
       <ul className="records">
         {shown.map(({ githubId, fullName, defaultBranch, isPrivate, lastCase }) => (
           <li key={githubId} className="record">
@@ -47,13 +47,13 @@ export function RepositoryList({ repositories }: { repositories: RepositoryRow[]
                 Branch <span className="mono">{defaultBranch}</span>
                 {lastCase && (
                   <>
-                    . Last case: <Link href={`/cases/${lastCase.id}`}>{lastCase.label}</Link>
+                    . Last check: <Link href={`/cases/${lastCase.id}`}>{lastCase.label}</Link>
                   </>
                 )}
               </p>
             </div>
-            <ActionButton url="/api/investigations" method="POST" body={{ githubId }} busyLabel="Opening case" label={`Investigate ${fullName}`} openCase>
-              Investigate
+            <ActionButton url="/api/investigations" method="POST" body={{ githubId }} busyLabel="Starting" label={`Check ${fullName}`} openCase>
+              Check
             </ActionButton>
           </li>
         ))}

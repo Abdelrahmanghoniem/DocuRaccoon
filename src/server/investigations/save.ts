@@ -32,20 +32,47 @@ export async function saveRuleResults(job: ClaimedJob, { results, coverage }: In
   });
 }
 
-/** Adds what the AI found and ends the job in one transaction. Does nothing when another worker took the job over. */
+/** Where a statement stands. An investigation reads one commit, so this never changes between its attempts. */
+const placeOf = ({ path, startLine, endLine, text }: Pick<Prisma.ClaimCreateManyInput, "path" | "startLine" | "endLine" | "text">) =>
+  JSON.stringify([path, startLine, endLine, text]);
+
+/** Leaves out what an earlier batch or attempt has stored: the user may have answered it by now. */
+async function notStored(tx: Tx, { ownerId, investigationId }: ClaimedJob, statements: Reviewed[]) {
+  const stored = await tx.claim.findMany({
+    where: { ownerId, investigationId, kind: "BEHAVIOR" },
+    select: { path: true, startLine: true, endLine: true, text: true },
+  });
+  const places = new Set(stored.map(placeOf));
+  const open = statements.filter(({ claim }) => !places.has(placeOf({ ...claim, text: sanitize(claim.text) })));
+  return { open, hasStored: stored.length > 0 };
+}
+
+/** Stores what the AI has answered so far. The case stays open. Does nothing when another worker took the job over. */
+export async function saveAnswered(job: ClaimedJob, { found, statements, model }: AiReview): Promise<void> {
+  const { ownerId, investigationId } = job;
+  await withOwner(ownerId, async (tx) => {
+    if (!(await holdsJob(tx, job))) return;
+    await insert(tx, job, (await notStored(tx, job, statements)).open);
+    await tx.investigation.update({ where: { id: investigationId, ownerId }, data: { statementsFound: found, aiModel: model } });
+  });
+}
+
+/** Adds the rest of what the AI found and ends the job in one transaction. Does nothing when another worker took over. */
 export async function finishCase(job: ClaimedJob, review?: AiReview): Promise<void> {
   const { ownerId, investigationId } = job;
-  const isPartial = review?.found === null || review?.statements.some(({ outcome }) => outcome === "NOT_REVIEWED");
-  const hasAnswers = review?.statements.some(({ outcome }) => outcome !== "NOT_REVIEWED");
   await withOwner(ownerId, async (tx) => {
     if (!(await finishJob(tx, job))) return;
-    await insert(tx, job, review?.statements ?? []);
+    const { open, hasStored } = await notStored(tx, job, review?.statements ?? []);
+    await insert(tx, job, open);
+    const isPartial = review?.found === null || open.some(({ outcome }) => outcome === "NOT_REVIEWED");
+    const hasAnswers = hasStored || open.some(({ outcome }) => outcome !== "NOT_REVIEWED");
     await tx.investigation.update({
       where: { id: investigationId, ownerId },
       data: {
         status: isPartial ? "PARTIAL" : "SUCCEEDED",
         finishedAt: new Date(),
-        statementsFound: review?.found,
+        // Undefined leaves what an earlier batch has stored.
+        statementsFound: review?.found ?? undefined,
         aiModel: hasAnswers ? review?.model : null,
       },
     });

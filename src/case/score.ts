@@ -15,7 +15,7 @@ export function isRight({ outcome, answer }: Answered): boolean | undefined {
   return outcome === "CONSISTENT" ? answer === "DOCS_RIGHT" : undefined;
 }
 
-/** How often the user agreed, for rules and AI apart: one is proof, the other an opinion. */
+/** How often the user agreed, for rules and AI apart: one compares, the other judges. */
 export function scoreOf(claims: Answered[]): Record<"rule" | "ai", Score> {
   const score = { rule: { right: 0, total: 0 }, ai: { right: 0, total: 0 } };
   for (const claim of claims) {

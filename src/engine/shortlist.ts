@@ -1,5 +1,5 @@
 import { extractStatements } from "./claims/statements";
-import { isDocumentation, linesOf, unlessTooDeep } from "./files";
+import { isDocumentation, isJournal, linesOf, unlessTooDeep } from "./files";
 import type { Investigation } from "./investigate";
 import { indexCode, MAX_LINE_LENGTH, type Snippet } from "./retrieval";
 import type { Snapshot, Statement } from "./types";
@@ -29,7 +29,7 @@ export function shortlist(snapshot: Snapshot, { results }: Investigation, mask: 
   };
   const search = indexCode(snapshot.files);
   const candidates = snapshot.files
-    .filter(isDocumentation)
+    .filter((file) => isDocumentation(file) && !isJournal(file))
     .flatMap((doc) => unlessTooDeep(() => extractStatements(doc)) ?? [])
     .slice(0, MAX_STATEMENTS)
     .filter((statement) => !isRefuted(statement))

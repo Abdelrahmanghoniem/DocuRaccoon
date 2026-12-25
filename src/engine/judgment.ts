@@ -5,7 +5,7 @@ import type { ReviewItem } from "./shortlist";
 import type { CheckResult, Evidence } from "./types";
 
 /** Part of the cache key. Raise it when a prompt or the meaning of an answer changes. */
-export const PROMPT_VERSION = "1";
+export const PROMPT_VERSION = "2";
 
 /** A request to a model that can only answer in the given shape. */
 export interface Question<T extends z.ZodType = z.ZodType> {
@@ -40,7 +40,7 @@ Rules:
 - Other wording, rounding, missing detail or a stricter check than documented is not a contradiction.
 - Make sure the excerpt is about the same thing as the statement. Similar names are not enough. If in doubt, answer "unclear".
 - Work out calculated values such as 15 * 60 before you compare.
-- For "contradicted" and "consistent", cite the deciding code: the excerpt's id and an exact copy of one to three of its lines.
+- For "contradicted" and "consistent", cite the deciding code: the excerpt's id, such as "E1", and an exact copy of one to three of its lines.
 - title: at most ten words that name the disagreement. explanation: one or two plain sentences that say what the documentation claims and what the code does.
 - Answer once for every statement, using its id.`;
 
@@ -104,9 +104,13 @@ export function readJudgments(items: ReviewItem[], { judgments }: z.infer<typeof
     const found = judgments.find(({ id }) => id === statementId(i));
     if (!found) return undefined;
     const { verdict, title, explanation } = found;
-    const citations = found.citations
-      .map(({ excerpt, quote }) => ({ snippet: ids[i]!.indexOf(excerpt), quote }))
-      .filter((citation) => citedEvidence(item, citation) !== undefined);
+    // The model often writes the file's name instead of the id. The quote must be in the code it was shown either way.
+    const citations = found.citations.flatMap(({ excerpt, quote }) => {
+      const snippet = item.snippets.findIndex(
+        ({ path }, j) => (ids[i]![j] === excerpt || path === excerpt) && citedEvidence(item, { snippet: j, quote }) !== undefined,
+      );
+      return snippet === -1 ? [] : [{ snippet, quote }];
+    });
     // Without real code behind it, an answer is only an opinion.
     return citations.length > 0 ? { verdict, title, explanation, citations } : unclear(title, explanation);
   });

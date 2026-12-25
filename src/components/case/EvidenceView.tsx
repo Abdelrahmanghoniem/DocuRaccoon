@@ -1,8 +1,7 @@
-import Image from "next/image";
 import { CLASSIFICATION, classificationOf, confidenceIn, KIND_LABEL, VERIFICATION, verificationOf } from "@/case/classification";
 import type { CaseClaim, CaseEvidence } from "@/case/claim";
 import { highlight, numberedLines } from "@/case/highlight";
-import { PLAIN } from "@/case/plain";
+import { headlineOf, PLAIN, titleOf } from "@/case/plain";
 import { count } from "@/count";
 import { lineLabel, sourceUrl } from "@/server/investigations/source-url";
 import { ResultBadge, SeverityTag, Stamp, VerificationBadge } from "./Badges";
@@ -21,50 +20,53 @@ interface Props {
   children?: React.ReactNode;
 }
 
-/** A claim has no name of its own unless something was found. Then its own words are the title. */
-export const titleOf = ({ finding, text }: CaseClaim) => finding?.title ?? text.replace(/\s+/g, " ").trim();
-
-/** One claim with everything that is known about it. */
+/** One claim, in the order its readers need it: what it means, how to see it, how to fix it, and then the details. */
 export function EvidenceView({ claim, source, children }: Props) {
   const { finding, kind } = claim;
   const result = classificationOf(claim);
   const by = verificationOf(claim);
   const isContradicted = result === "contradicted";
+  // A rule's mismatch is plain from the two sides. What an AI means, or why nothing was settled, needs words.
+  const saysWhy = finding && (kind === "BEHAVIOR" || !isContradicted);
   return (
     <article className="evidence">
       <header className="evidence-head">
         <p className="badges">
           <ResultBadge result={result} />
-          {/* An opinion must not pass for proof. That a rule proved something can wait in the details. */}
-          {by === "ai" && <VerificationBadge by={by} />}
+          {by !== "none" && <VerificationBadge by={by} />}
           {finding && isContradicted && <SeverityTag severity={finding.severity} />}
         </p>
-        {/* Without a finding, the title is the line of the docs that stands right below. */}
-        <h3 className={finding ? undefined : "visually-hidden"}>{titleOf(claim)}</h3>
-        {/* A rule's finding is plain from the two sides. What an AI means needs its words. */}
-        {by === "ai" && finding && <p>{finding.explanation}</p>}
+        {/* Without a mismatch, the title is the line of the docs that stands right below. */}
+        <h3 className={isContradicted ? undefined : "visually-hidden"}>{headlineOf(claim)}</h3>
         {isContradicted && <p>{PLAIN[kind].matters}</p>}
+        {saysWhy && <p>{finding.explanation}</p>}
       </header>
       <Comparison claim={claim} source={source} />
       {(isContradicted || claim.answer === "DOCS_WRONG") && (
-        <p className="fix">
-          <strong>How to fix it</strong> {PLAIN[kind].fix}
-        </p>
+        <div className="next-steps">
+          <p>
+            <strong>See it yourself</strong> {PLAIN[kind].check}
+          </p>
+          <p>
+            <strong>Put it right</strong> {PLAIN[kind].fix}
+          </p>
+        </div>
       )}
       {children}
       <details className="more">
-        <summary>How do we know?</summary>
-        {!(by === "ai" && finding) && <p>{finding?.explanation ?? CLASSIFICATION[result].meaning}</p>}
+        <summary>Technical details</summary>
+        {isContradicted && <p className="mono">{titleOf(claim)}</p>}
+        {!saysWhy && <p>{finding?.explanation ?? CLASSIFICATION[result].meaning}</p>}
         <p>
           <strong>{VERIFICATION[by].label}.</strong> {VERIFICATION[by].meaning} {confidenceIn(claim)}
         </p>
-        <p className="muted">Type of claim: {KIND_LABEL[kind]}</p>
+        <p className="muted">Type of statement: {KIND_LABEL[kind]}</p>
       </details>
     </article>
   );
 }
 
-/** What the docs say beside what the code does. A red string joins the two when they disagree. */
+/** What the docs say beside what the code does. A coral thread joins the two when they disagree. */
 export function Comparison({ claim, source }: { claim: CaseClaim; source: Source }) {
   const { finding } = claim;
   const result = classificationOf(claim);
@@ -73,13 +75,13 @@ export function Comparison({ claim, source }: { claim: CaseClaim; source: Source
       <div className="versus" data-result={result}>
         <section className="side side-docs">
           <p className="side-title">
-            Your docs say <Stamp claim={claim} />
+            The docs say <Stamp claim={claim} />
           </p>
           <Excerpt source={source} {...claim} about={finding?.title} />
         </section>
         <section className="side">
           <p className="side-title">
-            {result === "contradicted" ? "Your code says" : "What we found"}
+            {result === "contradicted" ? "The code says" : "What we found"}
           </p>
           <CodeSide claim={claim} source={source} />
         </section>
@@ -128,14 +130,11 @@ function EvidenceItem({ item, claim, source }: { item: CaseEvidence; claim: Case
   }
   const isMissing = claim.outcome === "CONTRADICTED";
   return (
-    <div className="absence absence-pictured">
-      <Image src={`/raccoon/${isMissing ? "nothing" : "unsure"}.webp`} alt="" width={96} height={72} unoptimized />
-      <p>
-        <strong>{isMissing ? "Nothing there" : "Not found"}</strong>
-        Looked in {count(filesSearched ?? 0, "file")} for <span className="mono">{searchedFor}</span>.
-        {!isMissing && " That does not prove it is missing."}
-      </p>
-    </div>
+    <p className="absence">
+      <strong>{isMissing ? "It is not there" : "We did not find it"}</strong>
+      Looked in {count(filesSearched ?? 0, "file")} for <span className="mono">{searchedFor}</span>.
+      {!isMissing && " That does not prove it is missing."}
+    </p>
   );
 }
 

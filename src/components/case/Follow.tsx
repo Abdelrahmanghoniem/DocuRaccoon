@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { ThinkingOrb } from "@/vendor/libraries-dev/thinking-orb";
 
 const POLL_MS = 2_500;
 /** One call can last as long as the run itself, so what the page shows is refreshed apart from it. */
@@ -32,11 +33,11 @@ export function Follow({ id, hasResults = false, readsProse = false }: Props) {
           const response = await fetch(`/api/investigations/${id}/advance`, { method: "POST" });
           const body = await response.json();
           if (!isActive) return;
-          if (response.status < 500 && !response.ok) return setProblem(body.error?.message ?? "This case is not available.");
+          if (response.status < 500 && !response.ok) return setProblem(body.error?.message ?? "This check is not available.");
           if (response.ok && body.status !== "QUEUED" && body.status !== "RUNNING") return router.refresh();
           setProblem(undefined);
         } catch {
-          if (isActive) setProblem("We lost the connection. The investigation goes on; we will keep checking.");
+          if (isActive) setProblem("We lost the connection. The check goes on, and we will keep trying to reach it.");
         }
         await wait(POLL_MS);
       }
@@ -70,7 +71,8 @@ export function Follow({ id, hasResults = false, readsProse = false }: Props) {
       )}
       {hasResults && (
         <p className="still-reading" role="status">
-          {readsProse ? "The AI is still reading. You can start now; what it finds shows up here." : "Finishing up."}
+          <ThinkingOrb state={readsProse ? "searching" : "working"} size={20} theme="light" aria-hidden="true" />
+          {readsProse ? "These results are ready to read. The AI is still going through the rest, and what it finds shows up here." : "Finishing up."}
         </p>
       )}
     </>
@@ -86,7 +88,7 @@ export function Elapsed({ since }: { since: string }) {
   if (seconds === undefined) return null;
   const minutes = Math.floor(seconds / 60);
   return (
-    <span className="working-time">
+    <span>
       {minutes > 0 && `${minutes} min `}
       {seconds % 60} s so far.
     </span>

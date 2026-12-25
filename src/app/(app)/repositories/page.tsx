@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Suspense, ViewTransition } from "react";
 import { ActionButton } from "@/components/ActionButton";
 import { summaryOf } from "@/components/case/summary";
-import { Masthead } from "@/components/Masthead";
+import { PageHead } from "@/components/site/PageHead";
 import { PageTransition } from "@/components/Transitions";
 import { RepositoryList } from "@/components/RepositoryList";
 import { requirePageUser } from "@/server/auth/session";
@@ -12,17 +12,17 @@ import { githubConfig, isGitHubConfigured } from "@/server/github/config";
 import { connectedLogin, withGitHub } from "@/server/github/connection";
 import { listInvestigations } from "@/server/investigations/case-file";
 
-export const metadata: Metadata = { title: "Repositories" };
+export const metadata: Metadata = { title: "Projects" };
 
 export default async function RepositoriesPage({ searchParams }: { searchParams: Promise<{ problem?: string }> }) {
   const user = await requirePageUser();
   const { problem } = await searchParams;
   return (
     <>
-      <Masthead scene="dusk" raccoon={{ mood: "idle", line: "Pick a suspect." }}>
-        <h1>Repositories</h1>
-        <p>Choose one to investigate. DocuRaccoon reads the newest commit of its default branch.</p>
-      </Masthead>
+      <PageHead>
+        <h1>Projects</h1>
+        <p className="muted">Choose one to check. DocuRaccoon reads its newest version on GitHub.</p>
+      </PageHead>
       <PageTransition>
         <div className="page">
           {problem === "connect" && (
@@ -49,7 +49,7 @@ export default async function RepositoriesPage({ searchParams }: { searchParams:
 function Waiting() {
   return (
     <div className="records" role="status">
-      <p className="muted">Asking GitHub for your repositories</p>
+      <p className="muted">Asking GitHub for your projects</p>
       <div className="placeholder" />
       <div className="placeholder" />
       <div className="placeholder" />
@@ -71,7 +71,7 @@ function ConnectPanel() {
     <section className="panel connect">
       <div className="empty">
         <h2>Connect GitHub</h2>
-        <p>DocuRaccoon reads code and never changes it. You choose which repositories it may open.</p>
+        <p>DocuRaccoon reads code and never changes it. You choose which projects it may open.</p>
         {/* A plain link: this address redirects to GitHub, so it must not be prefetched. */}
         <a className="button button-primary" href="/api/github/connect">
           Connect GitHub
@@ -83,11 +83,11 @@ function ConnectPanel() {
           <dd>The documentation lines it checks and the code lines it cites, not your source files.</dd>
         </div>
         <div>
-          <dt>Public repositories</dt>
+          <dt>Public projects</dt>
           <dd>Short code excerpts are sent to Groq, an AI service, to check prose.</dd>
         </div>
         <div>
-          <dt>Private repositories</dt>
+          <dt>Private projects</dt>
           <dd>Checked by rules only, on our own server.</dd>
         </div>
       </dl>
@@ -131,7 +131,7 @@ async function Connection({ ownerId }: { ownerId: string }) {
         </p>
         <div className="actions">
           <a className="button" href={`https://github.com/apps/${githubConfig().GITHUB_APP_SLUG}/installations/new`}>
-            Choose repositories on GitHub
+            Choose projects on GitHub
           </a>
           <ActionButton url="/api/github/connection" method="DELETE" busyLabel="Disconnecting">
             Disconnect
@@ -140,13 +140,13 @@ async function Connection({ ownerId }: { ownerId: string }) {
       </div>
       {repositories.length === 0 ? (
         <section className="panel empty">
-          <h2>Nothing to sniff yet</h2>
-          <p>Choose at least one repository on GitHub. It will appear here when you come back.</p>
+          <h2>No projects yet</h2>
+          <p>Choose at least one project on GitHub. It will appear here when you come back.</p>
         </section>
       ) : (
         <RepositoryList repositories={repositories.map((repository) => ({ ...repository, lastCase: lastCaseOf(repository.fullName) }))} />
       )}
-      {!isComplete && <p className="muted">You have more repositories than we list. Choose fewer on GitHub to find one.</p>}
+      {!isComplete && <p className="muted">You have more projects than we list. Choose fewer on GitHub to find one.</p>}
     </>
   );
 }

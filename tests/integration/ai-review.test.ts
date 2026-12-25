@@ -3,7 +3,7 @@ import { db } from "@/server/db/client";
 import { withOwner } from "@/server/db/owner";
 import { encrypt } from "@/server/encryption";
 import { reserve, settle } from "@/server/ai/usage";
-import { getReport } from "@/server/investigations/case-file";
+import { getReport, listClaims } from "@/server/investigations/case-file";
 import { setAnswer } from "@/server/investigations/answer";
 import { runJob } from "@/server/investigations/run";
 import { saveRuleResults } from "@/server/investigations/save";
@@ -197,6 +197,66 @@ describe("while the AI works", () => {
     const after = await getReport(userId, id);
     expect(after).toMatchObject({ status: "SUCCEEDED", counts: { contradicted: 1 }, aiCounts: { contradicted: 1 } });
     expect(after.contradictions.find(({ claim }) => claim.kind === "SCRIPT")!.claim.answer).toBe("DOCS_WRONG");
+  });
+
+  const addStatements = () => {
+    for (const n of [1, 2, 3, 4]) github.files["README.md"] += `\nPasswords of group ${n} are always hashed before they are stored.\n`;
+  };
+
+  it("each finished batch can be read before the next one is asked for", async () => {
+    addStatements();
+    const { id } = await openInvestigation(userId, String(github.id));
+    const seen: Promise<Awaited<ReturnType<typeof getReport>>>[] = [];
+    github.useAi((question) => {
+      seen.push(getReport(userId, id));
+      return judge(question);
+    });
+    const realFetch = globalThis.fetch;
+    vi.stubGlobal("fetch", async (...request: Parameters<typeof fetch>) => {
+      const response = await realFetch(...request);
+      await Promise.all(seen);
+      return response;
+    });
+    await advanceInvestigation(userId, id, Date.now() + 60_000);
+    const reports = await Promise.all(seen);
+    expect(reports[0]!.aiCounts).toMatchObject({ contradicted: 0, consistent: 0 });
+    expect(reports[1]).toMatchObject({ status: "RUNNING", statementsFound: 6, aiCounts: { contradicted: 0, consistent: 4 } });
+    // The accusation waits for its defence, the rest of its batch does not.
+    expect(reports[2]!.aiCounts).toMatchObject({ contradicted: 0, consistent: 5 });
+    expect(await getReport(userId, id)).toMatchObject({ status: "SUCCEEDED", aiCounts: { contradicted: 1, consistent: 5, "not-reviewed": 0 } });
+  });
+
+  it("a worker that is replaced halfway leaves nothing twice and no answer lost", async () => {
+    addStatements();
+    const { id } = await openInvestigation(userId, String(github.id));
+    let calls = 0;
+    let takeover: Promise<void> | undefined;
+    github.useAi((question) => {
+      if (++calls === 3) {
+        takeover = (async () => {
+          const { claims } = await listClaims(userId, id, "consistent", 1);
+          await setAnswer(userId, claims[0]!.id, "DOCS_WRONG");
+          await db().job.updateMany({ data: { availableAt: new Date(0) } });
+          await advanceInvestigation(userId, id, Date.now() + 60_000);
+        })();
+      }
+      return judge(question);
+    });
+    const realFetch = globalThis.fetch;
+    let isHeld = false;
+    vi.stubGlobal("fetch", async (...request: Parameters<typeof fetch>) => {
+      const response = await realFetch(...request);
+      if (takeover && !isHeld) {
+        isHeld = true;
+        await takeover;
+      }
+      return response;
+    });
+    await advanceInvestigation(userId, id, Date.now() + 60_000);
+    const after = await getReport(userId, id);
+    expect(after).toMatchObject({ status: "SUCCEEDED", aiModel: "openai/gpt-oss-120b", aiCounts: { contradicted: 1, consistent: 5, "not-reviewed": 0 } });
+    const { claims } = await listClaims(userId, id, "consistent", 1);
+    expect(claims.filter(({ answer }) => answer === "DOCS_WRONG")).toHaveLength(1);
   });
 
   it("a second attempt adds nothing twice, and a failure keeps what the rules found", async () => {

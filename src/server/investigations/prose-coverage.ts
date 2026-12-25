@@ -9,7 +9,7 @@ export function proseCoverage({ status, aiCounts, aiModel, statementsFound, repo
     return { summary: "This repository is private, so nothing was sent to an AI service and prose was not checked." };
   }
   if (statementsFound === null) {
-    return { summary: status === "PARTIAL" ? "Prose could not be reviewed this time. Only rules were used." : "Prose was not checked in this case." };
+    return { summary: status === "PARTIAL" ? "Prose could not be reviewed this time. Only rules were used." : "Prose was not checked this time." };
   }
   if (statementsFound === 0) return { summary: "No statements in prose had related code to compare with." };
   const notReviewed = aiCounts["not-reviewed"];
@@ -17,7 +17,7 @@ export function proseCoverage({ status, aiCounts, aiModel, statementsFound, repo
   const shortlisted = reviewed + notReviewed;
   const parts = [`AI reviewed ${reviewed} of ${count(statementsFound, "statement")} in prose.`];
   if (aiModel) parts.push(`Model: ${aiModel}.`);
-  if (statementsFound > shortlisted) parts.push(`Only the ${shortlisted} most checkable are considered per case.`);
+  if (statementsFound > shortlisted) parts.push(`Only the ${shortlisted} most checkable are considered per check.`);
   return {
     summary: parts.join(" "),
     gap:

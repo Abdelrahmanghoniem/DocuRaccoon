@@ -4,7 +4,7 @@ export type StepState = "waiting" | "investigating" | "completed" | "failed";
 
 export const STEP_LABEL: Record<StepState, string> = {
   waiting: "Waiting",
-  investigating: "Investigating",
+  investigating: "In progress",
   completed: "Completed",
   failed: "Failed",
 };
@@ -30,11 +30,11 @@ export function stepsOf({ status, attempts, isWaitingToRetry }: Run): Step[] {
   const isDone = status === "SUCCEEDED" || status === "PARTIAL";
   const run: StepState = isDone ? "completed" : status === "FAILED" ? "failed" : status === "QUEUED" || isWaitingToRetry ? "waiting" : "investigating";
   return [
-    { title: "Case opened", detail: "The newest commit is pinned. Everything is checked against it.", state: "completed" },
-    { title: "Investigating", detail: runDetail(run, attempts, isWaitingToRetry), state: run },
+    { title: "Project opened", detail: "Everything is checked against its newest version.", state: "completed" },
+    { title: "Comparing", detail: runDetail(run, attempts, isWaitingToRetry), state: run },
     {
       title: "Results",
-      detail: isDone ? "Every finding is ready to review." : status === "FAILED" ? "There are no results to show." : "Opens here by itself when the run ends.",
+      detail: isDone ? "Everything is ready to read." : status === "FAILED" ? "There are no results to show." : "Opens here by itself when the run ends.",
       state: isDone ? "completed" : status === "FAILED" ? "failed" : "waiting",
     },
   ];

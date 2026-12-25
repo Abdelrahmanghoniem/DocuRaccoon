@@ -65,26 +65,26 @@ export async function listInvestigations(ownerId: string) {
       take: RECENT_LIMIT,
       select: { id: true, status: true, commitSha: true, createdAt: true, repository: { select: { fullName: true } } },
     });
-    const ids = investigations.map(({ id }) => id);
-    const countBy = async (view: Prisma.ClaimWhereInput) => {
-      const where = { ownerId, investigationId: { in: ids }, ...view };
-      const groups = await tx.claim.groupBy({ by: ["investigationId"], where, _count: true });
-      return new Map(groups.map((group) => [group.investigationId, group._count]));
-    };
-    const contradicted = await countBy(CONTRADICTED);
-    const dismissed = await countBy(DISMISSED);
-    return investigations.map((row) => ({
-      ...row,
-      contradicted: contradicted.get(row.id) ?? 0,
-      dismissed: dismissed.get(row.id) ?? 0,
-    }));
+    // One query for both numbers: every trip to the database counts.
+    const answers = await tx.claim.groupBy({
+      by: ["investigationId", "answer"],
+      where: { ownerId, investigationId: { in: investigations.map(({ id }) => id) }, outcome: "CONTRADICTED" },
+      _count: true,
+    });
+    return investigations.map((row) => {
+      const count = (isDismissed: boolean) =>
+        answers
+          .filter(({ investigationId, answer }) => investigationId === row.id && (answer === DISMISSED.answer) === isDismissed)
+          .reduce((sum, group) => sum + group._count, 0);
+      return { ...row, contradicted: count(false), dismissed: count(true) };
+    });
   });
 }
 
 /** A case and how its claims turned out. */
 export async function getInvestigation(ownerId: string, id: string) {
   const where = { investigationId: id, ownerId };
-  const [found, outcomes, dismissals, unanswered] = await withOwner(ownerId, async (tx) => [
+  const [found, groups] = await withOwner(ownerId, async (tx) => [
     await tx.investigation.findFirst({
       where: { id, ownerId },
       include: {
@@ -92,11 +92,10 @@ export async function getInvestigation(ownerId: string, id: string) {
         job: { select: { attempts: true, leaseToken: true } },
       },
     }),
-    await tx.claim.groupBy({ by: ["outcome", "kind"], where, _count: true }),
-    await tx.claim.groupBy({ by: ["kind"], where: { ...where, ...DISMISSED }, _count: true }),
-    await tx.claim.count({ where: { ...where, outcome: "CONTRADICTED", answer: null } }),
+    // One query for every number on the page: each trip to the database counts.
+    await tx.claim.groupBy({ by: ["outcome", "kind", "answer"], where, _count: true }),
   ]);
-  if (!found) throw errors.notFound("Case");
+  if (!found) throw errors.notFound("Check");
   const { job, ...investigation } = found;
   const run = {
     status: investigation.status,
@@ -105,11 +104,13 @@ export async function getInvestigation(ownerId: string, id: string) {
     isWaitingToRetry: job !== null && job.attempts > 0 && job.leaseToken === null,
   } satisfies Run;
 
+  type Group = (typeof groups)[number];
+  const sumOf = (test: (group: Group) => boolean) => groups.filter(test).reduce((total, group) => total + group._count, 0);
+  const unanswered = sumOf(({ outcome, answer }) => outcome === "CONTRADICTED" && answer === null);
   const countWhere = (isAi: boolean) => {
-    const sum = (groups: { kind: string; _count: number }[]) =>
-      groups.filter(({ kind }) => (kind === "BEHAVIOR") === isAi).reduce((total, group) => total + group._count, 0);
-    const countOf = (outcome: string) => sum(outcomes.filter((group) => group.outcome === outcome));
-    const dismissed = sum(dismissals);
+    const ofKind = ({ kind }: Group) => (kind === "BEHAVIOR") === isAi;
+    const countOf = (outcome: Group["outcome"]) => sumOf((group) => ofKind(group) && group.outcome === outcome);
+    const dismissed = sumOf((group) => ofKind(group) && group.outcome === DISMISSED.outcome && group.answer === DISMISSED.answer);
     return {
       contradicted: countOf("CONTRADICTED") - dismissed,
       inconclusive: countOf("INCONCLUSIVE"),

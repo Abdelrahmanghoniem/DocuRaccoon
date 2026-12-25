@@ -1,4 +1,6 @@
+import { ThinkingOrb } from "@/vendor/libraries-dev/thinking-orb";
 import { STEP_LABEL, stepsOf, type Run } from "@/case/progress";
+import { ProgressTracker } from "@/vendor/affectui/progress-tracker";
 import { Elapsed, Follow } from "./Follow";
 
 interface Props {
@@ -13,15 +15,16 @@ export function RunView({ id, run, openedAt }: Props) {
   const now = steps[1]!;
   return (
     <section className="run panel" aria-label="Progress">
-      <ol className="steps">
-        {steps.map((step) => (
-          <li key={step.title} className="step" data-state={step.state}>
-            <span className="step-mark" aria-hidden="true" />
-            <strong>{step.title}</strong>
-            <span className="visually-hidden">: {STEP_LABEL[step.state]}</span>
-          </li>
-        ))}
-      </ol>
+      {now.state === "investigating" && <ThinkingOrb state="searching" size={64} theme="light" aria-hidden="true" />}
+      <ProgressTracker
+        title={run.status === "FAILED" ? "This check stopped" : "Checking your project"}
+        steps={steps.map(({ title, state }) => ({
+          id: title,
+          label: title,
+          done: state === "completed",
+          icon: <span className={state === "failed" ? "problem" : state === "investigating" ? undefined : "visually-hidden"}>{STEP_LABEL[state]}</span>,
+        }))}
+      />
       <p role="status">{now.detail}</p>
       {run.status !== "FAILED" && (
         <>

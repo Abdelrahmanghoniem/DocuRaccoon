@@ -27,9 +27,9 @@ describe("classification", () => {
     expect(verificationOf({ kind, outcome })).toBe(verification);
   });
 
-  it("never calls an AI contradiction proven", () => {
+  it("never calls a contradiction proven, whoever found it", () => {
     expect(confidenceIn({ kind: "BEHAVIOR", outcome: "CONTRADICTED" })).toMatch(/^Likely/);
-    expect(confidenceIn({ kind: "SCRIPT", outcome: "CONTRADICTED" })).toMatch(/^Proven/);
+    expect(confidenceIn({ kind: "SCRIPT", outcome: "CONTRADICTED" })).toMatch(/can be false alarms/);
   });
 });
 

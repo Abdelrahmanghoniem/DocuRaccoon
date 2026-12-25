@@ -11,7 +11,7 @@ import { withGitHub } from "../github/connection";
 import { readSnapshot } from "../github/snapshot";
 import { finishJob, MAX_ATTEMPTS, retryLater, type ClaimedJob } from "../jobs/queue";
 import { redact } from "./redact";
-import { finishCase, saveRuleResults, type AiReview } from "./save";
+import { finishCase, saveAnswered, saveRuleResults, type AiReview } from "./save";
 
 const TEMPORARY = new Set(["GITHUB_UNAVAILABLE", "GITHUB_RATE_LIMITED"]);
 
@@ -20,7 +20,7 @@ const TEMPORARY = new Set(["GITHUB_UNAVAILABLE", "GITHUB_RATE_LIMITED"]);
  * `aiDeadline`, so there is always time left to save what the rules found.
  */
 export async function runJob(job: ClaimedJob, aiDeadline: number): Promise<void> {
-  if (job.attempts > MAX_ATTEMPTS) return fail(job, "The investigation was interrupted too many times.");
+  if (job.attempts > MAX_ATTEMPTS) return fail(job, "The check was interrupted too many times.");
   try {
     await attempt(job, aiDeadline);
   } catch (error) {
@@ -28,7 +28,7 @@ export async function runJob(job: ClaimedJob, aiDeadline: number): Promise<void>
     if (!isExpected) console.error("Investigation attempt failed", { investigationId: job.investigationId, error });
     const canRetry = (!isExpected || TEMPORARY.has(error.code)) && job.attempts < MAX_ATTEMPTS;
     if (canRetry) await retryLater(job);
-    else await fail(job, isExpected ? error.message : "Something went wrong during the investigation.");
+    else await fail(job, isExpected ? error.message : "Something went wrong during the check.");
   }
 }
 
@@ -53,15 +53,20 @@ async function attempt(job: ClaimedJob, aiDeadline: number): Promise<void> {
   // Rules take seconds and the AI can take minutes, so nobody waits for the AI to see what the rules found.
   if (!(await saveRuleResults(job, investigation))) return;
   // Private code never leaves for an AI service. Decided from what GitHub said a moment ago, not from our own copy.
-  await finishCase(job, isPrivate ? undefined : await reviewProse(ownerId, snapshot, investigation, aiDeadline));
+  await finishCase(job, isPrivate ? undefined : await reviewProse(job, snapshot, investigation, aiDeadline));
 }
 
 /** Never throws: whatever goes wrong here, the results of the rules must still be saved. */
-async function reviewProse(ownerId: string, snapshot: Snapshot, investigation: Investigation, aiDeadline: number): Promise<AiReview> {
+async function reviewProse(job: ClaimedJob, snapshot: Snapshot, investigation: Investigation, aiDeadline: number): Promise<AiReview> {
+  const { ownerId } = job;
   try {
     const { found, items } = shortlist(snapshot, investigation, redact);
     const provider = groq();
-    return { found, statements: await reviewStatements(ownerId, items, provider, aiDeadline), model: provider?.model };
+    const model = provider?.model;
+    const statements = await reviewStatements(ownerId, items, provider, aiDeadline, (answered) =>
+      saveAnswered(job, { found, statements: answered, model }),
+    );
+    return { found, statements, model };
   } catch (error) {
     console.error("Prose review failed", { ownerId, error });
     return { found: null, statements: [] };

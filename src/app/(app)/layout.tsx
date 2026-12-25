@@ -1,5 +1,6 @@
-import { UserButton } from "@clerk/nextjs";
 import { NavLinks } from "@/components/NavLinks";
+import { AccountMenu } from "@/components/site/AccountMenu";
+import { Footer } from "@/components/site/Footer";
 import { Topbar } from "@/components/Topbar";
 
 /**
@@ -11,9 +12,10 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     <>
       <Topbar>
         <NavLinks />
-        <UserButton />
+        <AccountMenu />
       </Topbar>
       <main id="main">{children}</main>
+      <Footer />
     </>
   );
 }

@@ -1,0 +1,37 @@
+/*
+ * The parts that come from UI libraries. BoardUI, beUI and EvilCharts are written with Tailwind, so its classes are made
+ * for those three folders and nothing else. Without a layer, because our own element styles would win over them otherwise.
+ */
+@import "tailwindcss/theme.css";
+@import "tailwindcss/utilities.css" source(none);
+@import "./transitions-dev/tabs-sliding.css";
+@import "./transitions-dev/number-pop-in.css";
+@import "./transitions-dev/menu-dropdown.css";
+@import "./transitions-dev/error-shake.css";
+@import "./bencho/one-time-code.css";
+
+@source "./boardui";
+@source "./beui";
+@source "./evilcharts";
+
+/* The site has its own --font-sans and --font-mono. Tailwind would set them again. */
+@theme {
+  --font-*: initial;
+}
+
+/* The names these libraries use for colors and text, in ours. */
+@theme inline {
+  --color-foreground: var(--ink);
+  --color-background: var(--surface);
+  --color-primary: var(--accent);
+  --color-muted: var(--raised);
+  --color-muted-foreground: var(--muted);
+  --color-border: var(--line);
+  --color-ring: var(--focus);
+  --color-accent-500: var(--accent);
+  --color-border-button-default: var(--line);
+  --color-text-primary: var(--ink);
+  --color-text-secondary: var(--muted);
+  --text-body-medium: 1rem;
+  --text-caption-1-medium: 0.9rem;
+}

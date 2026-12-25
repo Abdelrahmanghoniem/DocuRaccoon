@@ -7,7 +7,7 @@ test("the demo case is what the engine says today", () => {
   expect(data).toEqual(buildDemoCase());
 });
 
-test("every contradiction on the home page was proven by a rule and has evidence to show", () => {
+test("every contradiction on the home page was found by a rule and has evidence to show", () => {
   const contradicted = HOME_LINES.filter(({ claim }) => claim.outcome === "CONTRADICTED");
   expect(contradicted).toHaveLength(4);
   for (const { claim } of contradicted) {

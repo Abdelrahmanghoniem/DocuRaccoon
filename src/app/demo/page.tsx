@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { readQuery, selectClaims, outcomeOf, type Outcome } from "@/case/filter";
 import { CaseExplorer } from "@/components/case/CaseExplorer";
 import { Coverage } from "@/components/case/Coverage";
-import { Masthead } from "@/components/Masthead";
+import { Footer } from "@/components/site/Footer";
+import { PageHead } from "@/components/site/PageHead";
+import { PublicHeader } from "@/components/site/PublicHeader";
 import { PageTransition } from "@/components/Transitions";
-import { Topbar } from "@/components/Topbar";
 import { DEMO_CASE, DEMO_SOURCE } from "@/demo/case";
 
 const countOf = (outcome: Outcome) => DEMO_CASE.claims.filter((claim) => outcomeOf(claim) === outcome).length;
@@ -18,8 +18,8 @@ const TOTALS = {
 };
 
 export const metadata: Metadata = {
-  title: "A finished case",
-  description: `${TOTALS.contradicted} contradictions between the docs and the code of a small sample shop, each with its evidence.`,
+  title: "A finished example",
+  description: `${TOTALS.contradicted} mismatches between the docs and the code of a small example shop, each with both sides.`,
 };
 
 /** A real result of the rule engine, open to everyone. It reads no database and needs no account. */
@@ -29,16 +29,12 @@ export default async function DemoPage({ searchParams }: { searchParams: Promise
   const claims = selectClaims(DEMO_CASE.claims, view, filter);
   return (
     <>
-      <Topbar>
-        <Link className="button button-small" href="/repositories">
-          Investigate my repository
-        </Link>
-      </Topbar>
+      <PublicHeader />
       <main id="main">
-        <Masthead scene="dawn" raccoon={{ mood: "found", line: `${TOTALS.contradicted} in one README. A personal best.` }}>
+        <PageHead>
           <p className="meta">
             <span className="status" data-status="SUCCEEDED">
-              Sample case
+              Finished example
             </span>
             <a
               className="mono"
@@ -46,13 +42,13 @@ export default async function DemoPage({ searchParams }: { searchParams: Promise
               target="_blank"
               rel="noreferrer"
             >
-              <span className="visually-hidden">Commit </span>
+              Version{" "}
               {DEMO_SOURCE.commitSha.slice(0, 7)}
             </a>
           </p>
-          <h1 className="case-title">The sample shop</h1>
-          <p className="muted">A made-up shop with a README that lies. The findings are real, and no AI took part.</p>
-        </Masthead>
+          <h1 className="case-title">A small shop with an outdated guide</h1>
+          <p className="muted">We made up the shop. The results are what our rules really found in it, and no AI took part.</p>
+        </PageHead>
         <PageTransition>
           <div className="page">
             <CaseExplorer
@@ -71,6 +67,7 @@ export default async function DemoPage({ searchParams }: { searchParams: Promise
           </div>
         </PageTransition>
       </main>
+      <Footer />
     </>
   );
 }

@@ -48,17 +48,17 @@ export function FilterBar({ path, view, filter }: Props) {
           value={text}
           onChange={(event) => setText(event.target.value)}
         />
-        {/* Only contradictions have a severity that means something. */}
+        {/* Only mismatches have a severity that means something. */}
         {(view === "all" || view === "contradicted" || view === "dismissed") && (
-          <Choice label="Severity" value={severity} options={SEVERITY_LABEL} onChange={(value) => go({ ...filter, severity: value })} />
+          <Choice label="How serious" value={severity} options={SEVERITY_LABEL} onChange={(value) => go({ ...filter, severity: value })} />
         )}
         <Choice
-          label="Verification"
+          label="Checked by"
           value={verification}
           options={{ rule: VERIFICATION.rule.label, ai: VERIFICATION.ai.label, none: VERIFICATION.none.label }}
           onChange={(value) => go({ ...filter, verification: value })}
         />
-        <Choice label="Claim type" value={kind} options={KIND_LABEL} onChange={(value) => go({ ...filter, kind: value })} />
+        <Choice label="Type" value={kind} options={KIND_LABEL} onChange={(value) => go({ ...filter, kind: value })} />
         {isFiltering(filter) && (
           <button
             type="button"

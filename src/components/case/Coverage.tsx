@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { CLASSIFICATION, VERIFICATION } from "@/case/classification";
 import { count } from "@/count";
 import { ResultBadge, VerificationBadge } from "./Badges";
@@ -14,10 +15,13 @@ interface Props {
 /** What was inspected, and what the words in this report mean. */
 export function Coverage({ claims, docsRead, filesRead, filesSkipped, prose }: Props) {
   return (
-    <section className="coverage" aria-label="How this case was checked">
+    <section className="coverage" aria-label="How this was checked">
       <p>
-        Rules checked {count(claims, "claim")} in {count(docsRead, "document")} against {count(filesRead, "file")}.
+        Rules checked {count(claims, "statement")} in {count(docsRead, "document")} against {count(filesRead, "file")}.
         {filesSkipped > 0 && ` ${count(filesSkipped, "file")} could not be read.`} {prose}
+      </p>
+      <p>
+        A mismatch can still be a false alarm, and some mistakes stay unseen. <Link href="/accuracy">See how often we were right in tests</Link>
       </p>
       <details>
         <summary>How to read the results</summary>

@@ -36,6 +36,7 @@ function lieAbout(claim: Claim): [string, string] {
  */
 export function plantLies(snapshot: Snapshot): Planted[] {
   const facts = collectFacts(snapshot);
+  const wordsIn = new Map<string, Set<string>>();
   return investigate(snapshot).results.flatMap(({ claim, outcome }) => {
     if (outcome !== "CONSISTENT") return [];
     const file = snapshot.files.find(({ path }) => path === claim.path)!;
@@ -44,7 +45,8 @@ export function plantLies(snapshot: Snapshot): Planted[] {
     const lines = file.content.split("\n");
     const [truth, lie] = lieAbout(claim);
     const before = lines[claim.startLine - 1]!;
-    const known = new Set(extractClaims(file).map((item) => lieAbout(item)[0]));
+    const known = wordsIn.get(file.path) ?? new Set(extractClaims(file).map((item) => lieAbout(item)[0]));
+    wordsIn.set(file.path, known);
     // The words can appear more than once, as in [README.md](README.md). The lie belongs where the engine reads the claim.
     let line = "";
     let planted: Claim | undefined;
